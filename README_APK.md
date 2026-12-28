@@ -22,13 +22,15 @@ Questa repository è già predisposta per compilare automaticamente l'APK Androi
 5. Apri la run completata e scarica **`SopralluogoDesk-APK`** dalla sezione **Artifacts**.
 6. Estrai lo ZIP sul telefono Android e installa `SopralluogoDesk-debug.apk` (consentendo l'installazione da origini sconosciute se richiesto).
 
-## Condivisione diretta con allegati PDF reali
+## Invio email nativo con allegati PDF veri (senza login)
 
-L'integrazione diretta con l'account Gmail è stata rimossa (evitando i blocchi di accesso Google dentro le WebView Android). Al suo posto, la pipeline installa automaticamente i plugin nativi **`@capacitor/filesystem`** e **`@capacitor/share`**.
+Durante la build su GitHub Actions viene aggiunto automaticamente un plugin nativo Android dedicato (**`EmailLauncherPlugin`** via `scripts/setup-android-email-plugin.py`), senza bisogno di login Google OAuth né di plugin di terze parti:
 
-Quando premi **«Invia richiesta con app (PDF allegato)»**, **«Invia con app (PDF allegati)»** o **«Condividi»** dall'archivio:
-- **Nell'APK Android**: i PDF generati (`Richiesta_Sopralluogo_*.pdf`, `Scheda_Sopralluogo_*.pdf`, `Report_Fotografico_*.pdf` ed eventuali file aggiuntivi) vengono scritti nella cache sicura dell'app e passati come **veri allegati** a Gmail, Outlook, WhatsApp o qualsiasi altra app scelta sul telefono.
-- **Nel browser mobile**: usa la condivisione nativa del dispositivo (`navigator.share`) con file PDF allegati.
-- **Su computer desktop**: scarica automaticamente i PDF, copia il testo negli appunti e apre il client email predefinito (`mailto:`), perché lo standard `mailto:` non supporta gli allegati automatici.
+- Premendo **«Invia con Gmail (PDF allegato)»** o **«Invia con Gmail (allegati pronti)»** nell'APK Android, si apre direttamente l'app **Gmail** (o il client email scelto con **«Altra app»**) con:
+  - **Destinatario (`A:`)** e **`Cc:`** già compilati
+  - **Oggetto** e **testo** già compilati
+  - **Allegati PDF reali** condivisi tramite `FileProvider` (`ACTION_SEND` / `ACTION_SEND_MULTIPLE` con permessi `FLAG_GRANT_READ_URI_PERMISSION` e `ClipData`)
+- È attiva di default l'opzione **«PDF unico (Scheda + Report fotografico)»**, che unisce scheda tecnica e foto in un solo file `Fascicolo_Sopralluogo_*.pdf` così l'allegato non si perde mai.
+- Su browser mobile usa la condivisione nativa con file (`navigator.share`); su computer desktop scarica i PDF, copia il testo negli appunti e apre il client email.
 
 Tutte le altre funzionalità (GPS, link navigazione Google Maps, intestazione ed emblema ente, articoli violati, archivio locale, esportazione cartelle/ZIP, centro notifiche) funzionano interamente in locale senza richiedere alcun login.

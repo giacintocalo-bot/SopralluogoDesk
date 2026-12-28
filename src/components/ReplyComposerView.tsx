@@ -14,6 +14,7 @@ import {
 import type { FotoReportItem, IntestazioneEnte, ReplyState, SchedaSopralluogo } from '../types';
 import { formatBytes } from '../lib/imageUtils';
 import {
+  generateFascicoloUnicoPdf,
   generateReportFotograficoPdf,
   generateSchedaSopralluogoPdf,
   triggerPdfDownload,
@@ -62,18 +63,29 @@ export function ReplyComposerView({
   const [extraAttachments, setExtraAttachments] = useState<ExtraAttachment[]>([]);
   const extraInputRef = useRef<HTMLInputElement | null>(null);
 
+  const useUnifiedPdf =
+    Boolean(reply.unifiedPdf ?? true) && reply.includeScheda && reply.includeFotoReport && photos.length > 0;
+
+  const generatedUnified = useMemo(() => {
+    if (!useUnifiedPdf) return null;
+    return generateFascicoloUnicoPdf(scheda, photos, reply.photoLayout, ente);
+  }, [ente, photos, reply.photoLayout, scheda, useUnifiedPdf]);
+
   const generatedScheda = useMemo(() => {
-    if (!reply.includeScheda) return null;
+    if (useUnifiedPdf || !reply.includeScheda) return null;
     return generateSchedaSopralluogoPdf(scheda, ente);
-  }, [ente, reply.includeScheda, scheda]);
+  }, [ente, reply.includeScheda, scheda, useUnifiedPdf]);
 
   const generatedFoto = useMemo(() => {
-    if (!reply.includeFotoReport || photos.length === 0) return null;
+    if (useUnifiedPdf || !reply.includeFotoReport || photos.length === 0) return null;
     return generateReportFotograficoPdf(scheda, photos, reply.photoLayout, ente);
-  }, [ente, reply.includeFotoReport, reply.photoLayout, photos, scheda]);
+  }, [ente, reply.includeFotoReport, reply.photoLayout, photos, scheda, useUnifiedPdf]);
 
   const activeAttachments = useMemo<ShareableAttachment[]>(() => {
     const items: ShareableAttachment[] = [];
+    if (generatedUnified) {
+      items.push(fromGeneratedPdf(generatedUnified));
+    }
     if (generatedScheda) {
       items.push(fromGeneratedPdf(generatedScheda));
     }
@@ -89,7 +101,7 @@ export function ReplyComposerView({
       });
     }
     return items;
-  }, [extraAttachments, generatedFoto, generatedScheda]);
+  }, [extraAttachments, generatedFoto, generatedScheda, generatedUnified]);
 
   const totalBytes = activeAttachments.reduce((acc, a) => acc + a.blob.size, 0);
   const isOverLimit = totalBytes > MAX_TOTAL_BYTES || activeAttachments.some((a) => a.blob.size > MAX_SINGLE_BYTES);
@@ -131,7 +143,7 @@ export function ReplyComposerView({
     if (extraInputRef.current) extraInputRef.current.value = '';
   };
 
-  const handleShareWithApp = async () => {
+  const handleShareWithApp = async (preferGmail: boolean) => {
     setFeedback(null);
     if (!reply.bodyText.trim()) {
       setFeedback({ kind: 'error', text: 'Inserisci il testo del messaggio.' });
@@ -153,6 +165,7 @@ export function ReplyComposerView({
         subject: effectiveSubject,
         bodyText: reply.bodyText,
         attachments: activeAttachments,
+        preferGmail,
         dialogTitle: 'Invia scheda e report fotografico',
       });
 
@@ -279,12 +292,21 @@ export function ReplyComposerView({
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             <button
               type="button"
-              onClick={handleShareWithApp}
+              onClick={() => handleShareWithApp(true)}
               disabled={sharing}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
             >
+              <Mail className="w-3.5 h-3.5" />
+              {sharing ? 'Preparazione allegati...' : 'Invia con Gmail (allegati pronti)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleShareWithApp(false)}
+              disabled={sharing}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            >
               <Share2 className="w-3.5 h-3.5" />
-              {sharing ? 'Preparazione allegati...' : 'Invia con app (PDF allegati)'}
+              Altra app
             </button>
             <a
               href={buildMailtoHref({
@@ -293,14 +315,13 @@ export function ReplyComposerView({
                 subject: effectiveSubject,
                 body: reply.bodyText,
               })}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
+              className="text-xs font-medium text-slate-500 hover:text-slate-800 underline underline-offset-2 px-1"
             >
-              <Mail className="w-3.5 h-3.5" />
-              Apri solo testo (mailto)
+              Solo testo (mailto)
             </a>
           </div>
           <p className="text-[11px] text-slate-500 leading-snug">
-            Usa <span className="font-medium text-slate-700">Invia con app (PDF allegati)</span> per allegare automaticamente la scheda di sopralluogo e il report fotografico su Gmail, Outlook o WhatsApp. Il link <span className="font-mono">mailto:</span> apre solo il testo senza allegati.
+            Nell&apos;APK Android il pulsante blu apre direttamente <span className="font-medium text-slate-700">Gmail</span> con destinatario, Cc, oggetto, testo e allegati PDF già inseriti (senza login nell&apos;app).
           </p>
         </div>
 
@@ -314,6 +335,39 @@ export function ReplyComposerView({
           </div>
 
           <div className="divide-y divide-slate-100">
+            {reply.includeScheda && reply.includeFotoReport && photos.length > 0 && (
+              <div className="py-3 flex items-start justify-between gap-3 bg-blue-50/40 -mx-2 px-2 rounded-lg">
+                <label className="flex items-start gap-2.5 cursor-pointer min-w-0">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(reply.unifiedPdf ?? true)}
+                    onChange={(e) => onReplyChange({ ...reply, unifiedPdf: e.target.checked })}
+                    className="mt-1 accent-blue-700"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-blue-900">
+                      PDF unico (Scheda + Report fotografico)
+                    </div>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-snug">
+                      {generatedUnified
+                        ? `${generatedUnified.filename} · ${formatBytes(generatedUnified.sizeBytes)} — Consigliato: un solo allegato sicuro.`
+                        : 'Disattivo: verranno allegati due PDF separati.'}
+                    </p>
+                  </div>
+                </label>
+                {generatedUnified && (
+                  <button
+                    type="button"
+                    onClick={() => triggerPdfDownload(generatedUnified)}
+                    title="Scarica fascicolo PDF unico"
+                    className="p-1.5 text-blue-700 hover:text-blue-900 rounded cursor-pointer shrink-0"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="py-3 flex items-start justify-between gap-3">
               <label className="flex items-start gap-2.5 cursor-pointer min-w-0">
                 <input
@@ -328,9 +382,11 @@ export function ReplyComposerView({
                     <span>Scheda di sopralluogo</span>
                   </div>
                   <p className="text-xs text-slate-500 font-mono tabular-nums truncate mt-0.5">
-                    {generatedScheda
-                      ? `${generatedScheda.filename} · ${formatBytes(generatedScheda.sizeBytes)}`
-                      : 'Non allegata'}
+                    {useUnifiedPdf
+                      ? 'Inclusa nel PDF unico'
+                      : generatedScheda
+                        ? `${generatedScheda.filename} · ${formatBytes(generatedScheda.sizeBytes)}`
+                        : 'Non allegata'}
                   </p>
                 </div>
               </label>
@@ -362,9 +418,11 @@ export function ReplyComposerView({
                   <p className="text-xs text-slate-500 font-mono tabular-nums truncate mt-0.5">
                     {photos.length === 0
                       ? 'Nessuna foto caricata (facoltativo)'
-                      : generatedFoto
-                        ? `${generatedFoto.filename} · ${formatBytes(generatedFoto.sizeBytes)}`
-                        : 'Non allegato'}
+                      : useUnifiedPdf
+                        ? `Incluso nel PDF unico (${photos.length} foto)`
+                        : generatedFoto
+                          ? `${generatedFoto.filename} · ${formatBytes(generatedFoto.sizeBytes)}`
+                          : 'Non allegato'}
                   </p>
                 </div>
               </label>
@@ -424,18 +482,22 @@ export function ReplyComposerView({
             </p>
           )}
 
-          {(generatedScheda || generatedFoto) && (
+          {(generatedUnified || generatedScheda || generatedFoto) && (
             <div className="pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => {
+                  if (generatedUnified) {
+                    triggerPdfDownload(generatedUnified);
+                    return;
+                  }
                   if (generatedScheda) triggerPdfDownload(generatedScheda);
                   if (generatedFoto) setTimeout(() => triggerPdfDownload(generatedFoto), 250);
                 }}
                 className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                Scarica tutti i PDF generati
+                {generatedUnified ? 'Scarica fascicolo PDF unico' : 'Scarica tutti i PDF generati'}
               </button>
             </div>
           )}

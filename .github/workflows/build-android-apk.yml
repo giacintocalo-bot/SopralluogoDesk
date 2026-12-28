@@ -55,8 +55,11 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Configura permessi Android e visibilità Google Maps
+      - name: Configura permessi Android e visibilità Google Maps e Gmail
         run: python3 scripts/patch-android-manifest.py
+
+      - name: Aggiungi plugin nativo EmailLauncher (allegati PDF + destinatario/oggetto)
+        run: python3 scripts/setup-android-email-plugin.py
 
       - name: Applica icone launcher Android
         run: |

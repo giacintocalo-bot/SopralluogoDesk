@@ -22,6 +22,7 @@ import {
 } from '../types';
 import { formatItalianDate } from '../lib/imageUtils';
 import {
+  generateFascicoloUnicoPdf,
   generateReportFotograficoPdf,
   generateSchedaSopralluogoPdf,
   triggerPdfDownload,
@@ -35,7 +36,11 @@ interface ArchivioViewProps {
   ente: IntestazioneEnte;
   onOpenRecord: (record: SopralluogoArchiviato) => void;
   onSaveRecordToFolder: (record: SopralluogoArchiviato, forcePickFolder?: boolean) => Promise<void>;
-  onShareRecordFeedback?: (record: SopralluogoArchiviato, message: string, method: 'capacitor' | 'webshare' | 'fallback') => void;
+  onShareRecordFeedback?: (
+    record: SopralluogoArchiviato,
+    message: string,
+    method: 'email_launcher' | 'capacitor' | 'webshare' | 'fallback',
+  ) => void;
   onDeleteRecord: (id: string) => void;
   onStartNew: () => void;
 }
@@ -102,15 +107,11 @@ export function ArchivioView({
   const handleShareRecord = async (record: SopralluogoArchiviato) => {
     setSharingId(record.id);
     try {
-      const schedaPdf = generateSchedaSopralluogoPdf(record.scheda, ente);
-      const attachments = [fromGeneratedPdf(schedaPdf)];
-      if (record.photos.length > 0) {
-        attachments.push(
-          fromGeneratedPdf(
-            generateReportFotograficoPdf(record.scheda, record.photos, record.photoLayout, ente),
-          ),
-        );
-      }
+      const pdf =
+        record.photos.length > 0
+          ? generateFascicoloUnicoPdf(record.scheda, record.photos, record.photoLayout, ente)
+          : generateSchedaSopralluogoPdf(record.scheda, ente);
+      const attachments = [fromGeneratedPdf(pdf)];
       const subject = `Scheda di sopralluogo ${record.scheda.numeroPratica || record.scheda.numeroStrada || 'Strada Provinciale'}`;
       const bodyText = buildReplyTemplate({
         senderName: record.scheda.intestatario,
@@ -123,7 +124,8 @@ export function ArchivioView({
         subject,
         bodyText,
         attachments,
-        dialogTitle: 'Condividi scheda e report PDF',
+        preferGmail: true,
+        dialogTitle: 'Invia fascicolo sopralluogo PDF',
       });
       if (res.method !== 'cancelled') {
         onShareRecordFeedback?.(record, res.message, res.method);
@@ -322,11 +324,11 @@ export function ArchivioView({
                       type="button"
                       onClick={() => handleShareRecord(rec)}
                       disabled={sharingId === rec.id}
-                      title="Condividi scheda e report fotografico PDF tramite app"
+                      title="Apri Gmail con fascicolo PDF unico (Scheda + Foto) già allegato"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                     >
                       <Share2 className="w-3.5 h-3.5" />
-                      {sharingId === rec.id ? 'Preparazione...' : 'Condividi'}
+                      {sharingId === rec.id ? 'Preparazione...' : 'Invia PDF'}
                     </button>
 
                     <button

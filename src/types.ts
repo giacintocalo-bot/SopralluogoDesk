@@ -75,6 +75,7 @@ export interface ReplyState {
   bodyText: string;
   includeScheda: boolean;
   includeFotoReport: boolean;
+  unifiedPdf?: boolean;
   photoLayout: '2up' | '1up';
 }
 

@@ -9,9 +9,26 @@ export interface ShareableAttachment {
 }
 
 export interface ShareOutcome {
-  method: 'capacitor' | 'webshare' | 'fallback' | 'cancelled';
+  method: 'email_launcher' | 'capacitor' | 'webshare' | 'fallback' | 'cancelled';
   message: string;
   attachedCount: number;
+  openedGmail?: boolean;
+}
+
+interface EmailLauncherPlugin {
+  openEmail(options: {
+    to: string[];
+    cc: string[];
+    subject: string;
+    body: string;
+    attachments: Array<{
+      filename: string;
+      mimeType: string;
+      base64: string;
+    }>;
+    preferGmail?: boolean;
+    dialogTitle?: string;
+  }): Promise<{ openedGmail: boolean; attachedCount: number }>;
 }
 
 interface CapacitorFilesystemPlugin {
@@ -37,6 +54,7 @@ interface CapacitorSharePlugin {
 interface CapacitorGlobal {
   isNativePlatform?: () => boolean;
   Plugins?: {
+    EmailLauncher?: EmailLauncherPlugin;
     Filesystem?: CapacitorFilesystemPlugin;
     Share?: CapacitorSharePlugin;
   };
@@ -52,6 +70,13 @@ function sanitizeFilename(name: string): string {
 
 function stripDataUrlPrefix(base64: string): string {
   return base64.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+}
+
+function splitEmailList(raw?: string): string[] {
+  return (raw || '')
+    .split(/[,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 function isAbortError(err: unknown): boolean {
@@ -79,16 +104,9 @@ export function buildMailtoHref(params: {
   subject?: string;
   body?: string;
 }): string {
-  const cleanAddr = (raw?: string) =>
-    (raw || '')
-      .split(/[,;]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .join(',');
-
-  const to = cleanAddr(params.to);
+  const to = splitEmailList(params.to).join(',');
   const queryParts: string[] = [];
-  const cc = cleanAddr(params.cc);
+  const cc = splitEmailList(params.cc).join(',');
   if (cc) queryParts.push(`cc=${encodeURIComponent(cc)}`);
   if (params.subject) queryParts.push(`subject=${encodeURIComponent(params.subject)}`);
   if (params.body) queryParts.push(`body=${encodeURIComponent(params.body)}`);
@@ -97,18 +115,30 @@ export function buildMailtoHref(params: {
   return `mailto:${to}${qs}`;
 }
 
+export function getCapacitorNativeEmailAvailable(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.() && cap?.Plugins?.EmailLauncher);
+}
+
 export function getCapacitorNativeShareAvailable(): boolean {
   if (typeof window === 'undefined') return false;
   const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
   const isNative = Boolean(cap?.isNativePlatform?.());
-  return isNative && Boolean(cap?.Plugins?.Filesystem) && Boolean(cap?.Plugins?.Share);
+  return (
+    isNative &&
+    (Boolean(cap?.Plugins?.EmailLauncher) ||
+      (Boolean(cap?.Plugins?.Filesystem) && Boolean(cap?.Plugins?.Share)))
+  );
 }
 
 /**
- * Condivide testo e allegati PDF reali usando:
- * 1. Plugin nativi Capacitor (Filesystem + Share) dentro l'APK Android — allega i veri file PDF su Gmail/Email/WhatsApp.
- * 2. Web Share API con files (Chrome Android, Safari iOS, browser mobili).
- * 3. Fallback desktop: scarica automaticamente i PDF, copia il testo negli appunti e apre il client mailto.
+ * Invia testo, destinatari e allegati PDF reali usando la strategia migliore disponibile:
+ * 1. Plugin nativo Android EmailLauncher (APK): ACTION_SEND / ACTION_SEND_MULTIPLE via FileProvider,
+ *    apre Gmail (o app email scelta) con A, Cc, Oggetto, Testo e PDF già allegati.
+ * 2. Fallback nativo Capacitor (Filesystem + Share).
+ * 3. Web Share API con files (Chrome Android, Safari iOS).
+ * 4. Fallback desktop: scarica automaticamente i PDF, copia il testo negli appunti e apre mailto.
  */
 export async function shareDocumentsWithApp(params: {
   to?: string;
@@ -116,14 +146,70 @@ export async function shareDocumentsWithApp(params: {
   subject: string;
   bodyText: string;
   attachments: ShareableAttachment[];
+  preferGmail?: boolean;
   dialogTitle?: string;
 }): Promise<ShareOutcome> {
-  const { to, cc, subject, bodyText, attachments, dialogTitle } = params;
+  const {
+    to,
+    cc,
+    subject,
+    bodyText,
+    attachments,
+    preferGmail = true,
+    dialogTitle,
+  } = params;
+
+  const toList = splitEmailList(to);
+  const ccList = splitEmailList(cc);
+
+  const cap =
+    typeof window !== 'undefined'
+      ? (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor
+      : undefined;
+
+  // 1. Native Android EmailLauncher plugin (pre-fills To, Cc, Subject, Body + REAL FileProvider PDF attachments)
+  if (cap?.isNativePlatform?.() && cap.Plugins?.EmailLauncher) {
+    try {
+      const res = await cap.Plugins.EmailLauncher.openEmail({
+        to: toList,
+        cc: ccList,
+        subject,
+        body: bodyText,
+        preferGmail,
+        dialogTitle: dialogTitle || 'Invia email con allegati PDF',
+        attachments: attachments.map((att) => ({
+          filename: sanitizeFilename(att.filename),
+          mimeType: att.mimeType || 'application/pdf',
+          base64: stripDataUrlPrefix(att.base64),
+        })),
+      });
+
+      const count = res?.attachedCount ?? attachments.length;
+      const appLabel = res?.openedGmail ? 'Gmail' : "l'app email scelta";
+      return {
+        method: 'email_launcher',
+        attachedCount: count,
+        openedGmail: res?.openedGmail,
+        message:
+          count > 0
+            ? `Aperta ${appLabel} con destinatario, oggetto, testo e ${count} ${
+                count === 1 ? 'allegato PDF pronto' : 'allegati PDF pronti'
+              }.`
+            : `Aperta ${appLabel} con i dati del messaggio precompilati.`,
+      };
+    } catch (err) {
+      if (isAbortError(err)) {
+        return { method: 'cancelled', attachedCount: 0, message: '' };
+      }
+      // Fall through to generic Capacitor Share if needed
+    }
+  }
+
   const headerPrefix =
-    to?.trim() || cc?.trim()
+    toList.length > 0 || ccList.length > 0
       ? [
-          to?.trim() ? `A: ${to.trim()}` : null,
-          cc?.trim() ? `Cc: ${cc.trim()}` : null,
+          toList.length > 0 ? `A: ${toList.join(', ')}` : null,
+          ccList.length > 0 ? `Cc: ${ccList.join(', ')}` : null,
           '',
         ]
           .filter((l) => l !== null)
@@ -131,12 +217,7 @@ export async function shareDocumentsWithApp(params: {
       : '';
   const shareText = `${headerPrefix}${bodyText}`.trim();
 
-  // 1. Native Capacitor APK path (attaches real PDF URIs from app cache directory)
-  const cap =
-    typeof window !== 'undefined'
-      ? (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor
-      : undefined;
-
+  // 2. Native Capacitor Share fallback (Filesystem + Share)
   if (cap?.isNativePlatform?.() && cap.Plugins?.Filesystem && cap.Plugins?.Share) {
     try {
       const uris: string[] = [];
@@ -153,9 +234,8 @@ export async function shareDocumentsWithApp(params: {
         }
       }
 
-      // Copy recipient email quickly if provided (Android Share doesn't auto-fill To field on all apps)
-      if (to?.trim() && navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(to.trim()).catch(() => {});
+      if (toList.length > 0 && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(toList.join(', ')).catch(() => {});
       }
 
       await cap.Plugins.Share.share({
@@ -171,7 +251,7 @@ export async function shareDocumentsWithApp(params: {
         message:
           uris.length > 0
             ? `Scheda aperta nell'app scelta con ${uris.length} ${uris.length === 1 ? 'allegato PDF' : 'allegati PDF'}.${
-                to?.trim() ? ' Indirizzo destinatario copiato negli appunti.' : ''
+                toList.length > 0 ? ' Destinatario copiato negli appunti.' : ''
               }`
             : 'Contenuto condiviso tramite le app del dispositivo.',
       };
@@ -179,11 +259,10 @@ export async function shareDocumentsWithApp(params: {
       if (isAbortError(err)) {
         return { method: 'cancelled', attachedCount: 0, message: '' };
       }
-      // Fall through to Web Share / fallback if plugin throws unexpectedly
     }
   }
 
-  // 2. Web Share API with files (Android Chrome, iOS Safari, modern browsers)
+  // 3. Web Share API with files (Android Chrome, iOS Safari, modern browsers)
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     const files = attachments.map(
       (att) => new File([att.blob], sanitizeFilename(att.filename), { type: att.mimeType }),
@@ -226,7 +305,7 @@ export async function shareDocumentsWithApp(params: {
     }
   }
 
-  // 3. Desktop / unsupported fallback: download PDFs, copy text, open mailto
+  // 4. Desktop / unsupported fallback: download PDFs, copy text, open mailto
   attachments.forEach((att, idx) => {
     window.setTimeout(() => {
       triggerPdfDownload({
@@ -254,7 +333,9 @@ export async function shareDocumentsWithApp(params: {
     attachedCount: 0,
     message:
       attachments.length > 0
-        ? `Il browser non supporta l'allegato diretto: ${attachments.length === 1 ? 'il PDF è stato scaricato' : `i ${attachments.length} PDF sono stati scaricati`}. Allegali nell'email che si sta aprendo.`
-        : "Client email aperto con il testo precompilato.",
+        ? `Il browser desktop non allega file in automatico: ${
+            attachments.length === 1 ? 'il PDF è stato scaricato' : `i ${attachments.length} PDF sono stati scaricati`
+          }. Trascinalo nell'email che si sta aprendo.`
+        : 'Client email aperto con il testo precompilato.',
   };
 }

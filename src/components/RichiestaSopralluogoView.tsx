@@ -186,7 +186,7 @@ export function RichiestaSopralluogoView({
     triggerPdfDownload(pdf);
   };
 
-  const handleShareWithApp = async () => {
+  const handleShareWithApp = async (preferGmail: boolean) => {
     setFeedback(null);
     if (!emailBody.trim()) {
       setFeedback({ kind: 'error', text: 'Il testo della richiesta è vuoto.' });
@@ -202,6 +202,7 @@ export function RichiestaSopralluogoView({
         subject: effectiveSubject,
         bodyText: emailBody,
         attachments,
+        preferGmail,
         dialogTitle: 'Invia richiesta di sopralluogo',
       });
 
@@ -619,8 +620,8 @@ export function RichiestaSopralluogoView({
           {/* App Dispatch Panel */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">Invio tramite app</h3>
-              <span className="text-xs text-slate-500">PDF allegato nativo</span>
+              <h3 className="text-sm font-semibold text-slate-900">Invio tramite Gmail / Email</h3>
+              <span className="text-xs text-slate-500">Allegato nativo</span>
             </div>
 
             <div className="space-y-3">
@@ -725,17 +726,28 @@ export function RichiestaSopralluogoView({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleShareWithApp}
-              disabled={sharing}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              {sharing ? 'Preparazione allegato...' : 'Invia richiesta con app (PDF allegato)'}
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={() => handleShareWithApp(true)}
+                disabled={sharing}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                {sharing ? 'Preparazione...' : 'Invia con Gmail (PDF allegato)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleShareWithApp(false)}
+                disabled={sharing}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                Altra app
+              </button>
+            </div>
 
-            <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2 pt-0.5">
               <a
                 href={buildMailtoHref({
                   to: richiesta.destinatarioEmail,
@@ -743,14 +755,13 @@ export function RichiestaSopralluogoView({
                   subject: effectiveSubject,
                   body: emailBody,
                 })}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+                className="text-[11px] font-medium text-slate-500 hover:text-slate-800 underline underline-offset-2"
               >
-                <Mail className="w-3.5 h-3.5" />
                 Apri solo testo (mailto)
               </a>
-              <p className="text-[11px] text-slate-500 leading-snug">
-                Nota: il collegamento <span className="font-mono">mailto:</span> non allega file PDF per limite di Android e dei browser. Usa il pulsante blu sopra per allegare automaticamente la scheda PDF.
-              </p>
+              <span className="text-[11px] text-slate-400">
+                Nessun login richiesto nell&apos;app
+              </span>
             </div>
           </div>
         </div>

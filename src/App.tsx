@@ -105,6 +105,7 @@ function createDefaultReply(scheda: SchedaSopralluogo): ReplyState {
     }),
     includeScheda: true,
     includeFotoReport: true,
+    unifiedPdf: true,
     photoLayout: '2up',
   };
 }

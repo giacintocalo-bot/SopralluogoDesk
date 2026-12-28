@@ -19,11 +19,12 @@ if missing:
     insert_block = "\n    ".join(missing) + "\n"
     content = content.replace("</manifest>", f"    {insert_block}</manifest>")
 
-# Consente ad Android 11+ di aprire direttamente l'app Google Maps dai link https://www.google.com/maps/...
-if "com.google.android.apps.maps" not in content:
+# Consente ad Android 11+ di aprire direttamente Google Maps e Gmail/app email con allegati
+if "com.google.android.gm" not in content:
     queries_block = (
         "    <queries>\n"
         '        <package android:name="com.google.android.apps.maps" />\n'
+        '        <package android:name="com.google.android.gm" />\n'
         "        <intent>\n"
         '            <action android:name="android.intent.action.VIEW" />\n'
         '            <data android:scheme="https" />\n'
@@ -36,9 +37,29 @@ if "com.google.android.apps.maps" not in content:
         '            <action android:name="android.intent.action.SENDTO" />\n'
         '            <data android:scheme="mailto" />\n'
         "        </intent>\n"
+        "        <intent>\n"
+        '            <action android:name="android.intent.action.SEND" />\n'
+        '            <data android:mimeType="application/pdf" />\n'
+        "        </intent>\n"
+        "        <intent>\n"
+        '            <action android:name="android.intent.action.SEND_MULTIPLE" />\n'
+        '            <data android:mimeType="application/pdf" />\n'
+        "        </intent>\n"
+        "        <intent>\n"
+        '            <action android:name="android.intent.action.SEND_MULTIPLE" />\n'
+        '            <data android:mimeType="*/*" />\n'
+        "        </intent>\n"
         "    </queries>\n"
     )
-    content = content.replace("</manifest>", f"{queries_block}</manifest>")
+    if "<queries>" in content and "</queries>" in content:
+        start = content.index("<queries>")
+        end = content.index("</queries>") + len("</queries>")
+        # Remove leading spaces before <queries> if present
+        while start > 0 and content[start - 1] == " ":
+            start -= 1
+        content = content[:start] + queries_block + content[end:].lstrip("\n")
+    else:
+        content = content.replace("</manifest>", f"{queries_block}</manifest>")
 
 # Assicura che la feature GPS sia opzionale per compatibilità su tutti i dispositivi
 if "android.hardware.location.gps" not in content:

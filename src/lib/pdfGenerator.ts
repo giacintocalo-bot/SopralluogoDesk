@@ -151,11 +151,11 @@ function finalizePdf(doc: jsPDF, filename: string, ente?: IntestazioneEnte): Gen
   };
 }
 
-export function generateSchedaSopralluogoPdf(
+function drawSchedaPages(
+  doc: jsPDF,
   sheet: SchedaSopralluogo,
   ente?: IntestazioneEnte,
-): GeneratedPdfResult {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+): void {
   const marginX = 14;
   const contentWidth = 182;
 
@@ -390,18 +390,29 @@ export function generateSchedaSopralluogoPdf(
   doc.setFontSize(8);
   doc.setTextColor(...SLATE_500);
   doc.text(sheet.tecnicoRilevatore.trim() || 'Tecnico d’ufficio', marginX, y + 26.5);
+}
 
+export function generateSchedaSopralluogoPdf(
+  sheet: SchedaSopralluogo,
+  ente?: IntestazioneEnte,
+): GeneratedPdfResult {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  drawSchedaPages(doc, sheet, ente);
   const filename = `Scheda_Sopralluogo_${slugifyCode(sheet.numeroPratica)}.pdf`;
   return finalizePdf(doc, filename, ente);
 }
 
-export function generateReportFotograficoPdf(
+function drawFotoReportPages(
+  doc: jsPDF,
   sheet: SchedaSopralluogo,
   photos: FotoReportItem[],
   layout: '2up' | '1up' = '2up',
   ente?: IntestazioneEnte,
-): GeneratedPdfResult {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  startOnNewPage = false,
+): void {
+  if (startOnNewPage) {
+    doc.addPage();
+  }
   const marginX = 14;
   const contentWidth = 182;
   const withMasthead = hasEntityHeader(ente) && Boolean(ente);
@@ -469,7 +480,7 @@ export function generateReportFotograficoPdf(
     doc.setFontSize(10);
     doc.setTextColor(...SLATE_500);
     doc.text('Nessuna fotografia allegata al report.', marginX, y + 10);
-    return finalizePdf(doc, `Report_Fotografico_${slugifyCode(sheet.numeroPratica)}.pdf`, ente);
+    return;
   }
 
   const perPage = layout === '1up' ? 2 : 4;
@@ -549,8 +560,32 @@ export function generateReportFotograficoPdf(
     const wrapped = doc.splitTextToSize(caption, frameW) as string[];
     doc.text(wrapped.slice(0, 3), x + pad, textY + 9);
   });
+}
 
+export function generateReportFotograficoPdf(
+  sheet: SchedaSopralluogo,
+  photos: FotoReportItem[],
+  layout: '2up' | '1up' = '2up',
+  ente?: IntestazioneEnte,
+): GeneratedPdfResult {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  drawFotoReportPages(doc, sheet, photos, layout, ente, false);
   const filename = `Report_Fotografico_${slugifyCode(sheet.numeroPratica)}.pdf`;
+  return finalizePdf(doc, filename, ente);
+}
+
+export function generateFascicoloUnicoPdf(
+  sheet: SchedaSopralluogo,
+  photos: FotoReportItem[],
+  layout: '2up' | '1up' = '2up',
+  ente?: IntestazioneEnte,
+): GeneratedPdfResult {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  drawSchedaPages(doc, sheet, ente);
+  if (photos.length > 0) {
+    drawFotoReportPages(doc, sheet, photos, layout, ente, true);
+  }
+  const filename = `Fascicolo_Sopralluogo_${slugifyCode(sheet.numeroPratica)}.pdf`;
   return finalizePdf(doc, filename, ente);
 }
 
