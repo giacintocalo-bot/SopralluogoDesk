@@ -1,0 +1,148 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+
+jobs:
+  build-apk:
+    name: Compila APK SopralluogoDesk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configura Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configura Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Installa dipendenze web
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --legacy-peer-deps
+          fi
+
+      - name: Compila app web (dist/)
+        run: npm run build
+
+      - name: Installa Capacitor Android in CI
+        run: |
+          npm install --no-save --legacy-peer-deps \
+            @capacitor/core@6 \
+            @capacitor/cli@6 \
+            @capacitor/android@6
+
+      - name: Genera progetto Android con Capacitor
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Configura permessi Android e visibilità Google Maps
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest_path.read_text(encoding="utf-8")
+
+          permissions = [
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+              '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+              '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+          ]
+
+          missing = [p for p in permissions if p.split('"')[1] not in content]
+          if missing:
+              insert_block = "\n    ".join(missing) + "\n"
+              content = content.replace("</manifest>", f"    {insert_block}</manifest>")
+
+          # Consente ad Android 11+ di aprire direttamente l'app Google Maps dai link https://www.google.com/maps/...
+          if "com.google.android.apps.maps" not in content:
+              queries_block = """    <queries>
+        <package android:name="com.google.android.apps.maps" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+    </queries>
+"""
+              content = content.replace("</manifest>", f"{queries_block}</manifest>")
+
+          # Assicura che la feature GPS sia opzionale per compatibilità su tutti i dispositivi
+          if "android.hardware.location.gps" not in content:
+              content = content.replace(
+                  "</manifest>",
+                  '    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>',
+              )
+
+          manifest_path.write_text(content, encoding="utf-8")
+          print("AndroidManifest.xml aggiornato con permessi GPS, fotocamera, notifiche e Google Maps.")
+          PY
+
+      - name: Applica icone launcher Android
+        run: |
+          if [ -f public/pwa-512x512.png ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+            if command -v convert >/dev/null 2>&1; then
+              for pair in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+                dir="android/app/src/main/res/${pair%%:*}"
+                size="${pair##*:}"
+                mkdir -p "$dir"
+                convert public/pwa-512x512.png -resize "${size}x${size}" "$dir/ic_launcher.png"
+                convert public/pwa-512x512.png -resize "${size}x${size}" "$dir/ic_launcher_round.png"
+                convert public/pwa-maskable-512x512.png -resize "${size}x${size}" "$dir/ic_launcher_foreground.png"
+              done
+            fi
+          fi
+
+      - name: Assicura Android SDK local.properties
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ ! -f android/local.properties ]; then
+            echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          elif [ -n "$ANDROID_SDK_ROOT" ] && [ ! -f android/local.properties ]; then
+            echo "sdk.dir=$ANDROID_SDK_ROOT" > android/local.properties
+          fi
+
+      - name: Compila APK Debug
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepara file APK da scaricare
+        run: |
+          mkdir -p artifacts
+          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/SopralluogoDesk-debug.apk
+
+      - name: Carica APK come artifact GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: SopralluogoDesk-APK
+          path: artifacts/SopralluogoDesk-debug.apk
+          retention-days: 30

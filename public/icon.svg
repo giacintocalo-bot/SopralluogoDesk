@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#1d4ed8" />
+  <!-- Clipboard body -->
+  <rect x="136" y="128" width="240" height="288" rx="30" fill="#ffffff" />
+  <!-- Clipboard clip -->
+  <rect x="196" y="96" width="120" height="56" rx="18" fill="#dbeafe" />
+  <rect x="216" y="110" width="80" height="28" rx="10" fill="#1d4ed8" />
+  <!-- Location pin inside clipboard -->
+  <path
+    d="M256 184c-34 0-62 27.6-62 61.6 0 43.2 52.8 98.4 56.2 101.9a8 8 0 0 0 11.6 0c3.4-3.5 56.2-58.7 56.2-101.9 0-34-28-61.6-62-61.6Z"
+    fill="#1d4ed8"
+  />
+  <circle cx="256" cy="244" r="24" fill="#ffffff" />
+  <!-- Bottom checklist lines -->
+  <rect x="184" y="366" width="144" height="16" rx="8" fill="#bfdbfe" />
+</svg>

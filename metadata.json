@@ -1,0 +1,6 @@
+{
+  "name": "SopralluogoDesk",
+  "description": "Gestione email Gmail per sopralluoghi interni dell'ufficio su strade provinciali, con scheda PDF, report fotografico e archivio articoli violati.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
