@@ -5,6 +5,7 @@ import {
   Download,
   FileText,
   Images,
+  Mail,
   Paperclip,
   RefreshCw,
   Send,
@@ -24,6 +25,7 @@ import {
   sendGmailMessage,
   type OutgoingAttachment,
 } from '../lib/gmailApi';
+import { buildMailtoHref } from '../lib/googleAuth';
 
 interface ExtraAttachment {
   id: string;
@@ -390,6 +392,18 @@ export function ReplyComposerView({
               <Send className="w-3.5 h-3.5" />
               {submitting === 'send' ? 'Invio in corso...' : 'Invia con Gmail'}
             </button>
+            <a
+              href={buildMailtoHref({
+                to: effectiveTo,
+                cc: reply.cc,
+                subject: effectiveSubject,
+                body: reply.bodyText,
+              })}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Apri nell&apos;app Gmail
+            </a>
           </div>
         </div>
 

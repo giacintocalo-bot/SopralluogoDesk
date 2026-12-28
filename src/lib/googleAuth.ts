@@ -67,3 +67,43 @@ export async function signOutGoogle(): Promise<void> {
   await auth.signOut();
   cachedAccessToken = null;
 }
+
+/**
+ * Rileva se l'app è in esecuzione dentro una WebView Android o Capacitor,
+ * dove Google blocca l'accesso OAuth web (errore 403 disallowed_useragent).
+ */
+export function isAndroidWebView(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const hasCapacitor = Boolean(
+    (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() ??
+      (window as unknown as { Capacitor?: unknown }).Capacitor,
+  );
+  const isAndroidWv = /Android/i.test(ua) && /; wv\)/i.test(ua);
+  return hasCapacitor || isAndroidWv;
+}
+
+export function buildMailtoHref(params: {
+  to?: string;
+  cc?: string;
+  subject?: string;
+  body?: string;
+}): string {
+  const cleanAddr = (raw?: string) =>
+    (raw || '')
+      .split(/[,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(',');
+
+  const to = cleanAddr(params.to);
+  const queryParts: string[] = [];
+  const cc = cleanAddr(params.cc);
+  if (cc) queryParts.push(`cc=${encodeURIComponent(cc)}`);
+  if (params.subject) queryParts.push(`subject=${encodeURIComponent(params.subject)}`);
+  if (params.body) queryParts.push(`body=${encodeURIComponent(params.body)}`);
+
+  const qs = queryParts.length > 0 ? `?${queryParts.join('&')}` : '';
+  return `mailto:${to}${qs}`;
+}
+

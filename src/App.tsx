@@ -70,6 +70,7 @@ import { parseCoordPairOrUrl } from './lib/geoUtils';
 import {
   clearGoogleAccessToken,
   initGoogleAuth,
+  isAndroidWebView,
   signInWithGoogle,
   signOutGoogle,
 } from './lib/googleAuth';
@@ -81,6 +82,7 @@ import { ArticoliViolatiView } from './components/ArticoliViolatiView';
 import { PhotoReportView } from './components/PhotoReportView';
 import { IntestazioneEnteView } from './components/IntestazioneEnteView';
 import { NotificationsMenu } from './components/NotificationsMenu';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { ReplyComposerView } from './components/ReplyComposerView';
 
 const NAV_ITEMS: Array<{ id: AppView; label: string; icon: typeof Mail }> = [
@@ -343,6 +345,12 @@ export default function App() {
   }, [hydrated, notifications]);
 
   const handleGoogleSignIn = async () => {
+    if (isAndroidWebView()) {
+      setAuthNotice(
+        'Google blocca il login dentro la WebView dell’APK Android (disallowed_useragent). Usa i pulsanti «Apri nell’app Gmail» per inviare le email, oppure apri e installa SopralluogoDesk da Chrome sul telefono per collegare la posta in arrivo.',
+      );
+      return;
+    }
     setIsSigningIn(true);
     setAuthNotice(null);
     try {
@@ -355,7 +363,9 @@ export default function App() {
       setAccessToken(result.accessToken);
     } catch (err) {
       console.error('Google Sign-In error:', err);
-      setAuthNotice('Accesso annullato o popup bloccato. Consenti i popup nel browser e riprova.');
+      setAuthNotice(
+        'Accesso annullato o popup bloccato. Consenti i popup nel browser e riprova.',
+      );
     } finally {
       setIsSigningIn(false);
     }
@@ -697,6 +707,7 @@ export default function App() {
         </nav>
 
         <div className="px-4 py-4 border-t border-slate-200 space-y-2.5">
+          <PWAInstallButton />
           {user && accessToken ? (
             <>
               <div className="flex items-center gap-2.5 min-w-0">
@@ -780,20 +791,23 @@ export default function App() {
                 );
               })}
             </nav>
-            {user && accessToken && (
-              <div className="px-4 py-4 border-t border-slate-200 space-y-2">
-                <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
-                <p className="text-xs text-slate-500 truncate">{user.email}</p>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  Esci
-                </button>
-              </div>
-            )}
+            <div className="px-4 py-4 border-t border-slate-200 space-y-2">
+              <PWAInstallButton />
+              {user && accessToken && (
+                <>
+                  <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
+                  <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Esci
+                  </button>
+                </>
+              )}
+            </div>
           </aside>
         </div>
       )}

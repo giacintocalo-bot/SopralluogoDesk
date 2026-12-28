@@ -18,6 +18,7 @@ import {
   listGmailMessages,
   setGmailMessageReadState,
 } from '../lib/gmailApi';
+import { isAndroidWebView } from '../lib/googleAuth';
 
 interface MailInboxViewProps {
   user: AuthUser | null;
@@ -213,6 +214,26 @@ export function MailInboxView({
                 Compila subito una scheda
               </button>
             </div>
+
+            {isAndroidWebView() && (
+              <div className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3.5 space-y-2 leading-relaxed">
+                <p className="font-semibold">Accesso Google limitato dentro l&apos;APK</p>
+                <p>
+                  Per motivi di sicurezza Google blocca il login web all&apos;interno delle WebView Android. Puoi comunque
+                  usare subito tutte le schede, GPS, Google Maps, PDF e notifiche, e inviare email con il pulsante{' '}
+                  <strong>Apri nell&apos;app Gmail</strong> già presente in Richiesta e Risposta. Per leggere la posta
+                  in arrivo, apri la versione web da <strong>Chrome</strong> e aggiungila alla schermata Home.
+                </p>
+                <a
+                  href="https://ais-pre-fo3plhfcu454luezdbzrpv-726844236907.europe-west2.run.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center font-semibold text-blue-700 hover:text-blue-900 underline"
+                >
+                  Apri SopralluogoDesk in Chrome
+                </a>
+              </div>
+            )}
 
             {authNotice && (
               <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5">

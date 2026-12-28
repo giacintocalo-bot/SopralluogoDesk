@@ -32,6 +32,10 @@ if "com.google.android.apps.maps" not in content:
         '            <action android:name="android.intent.action.VIEW" />\n'
         '            <data android:scheme="geo" />\n'
         "        </intent>\n"
+        "        <intent>\n"
+        '            <action android:name="android.intent.action.SENDTO" />\n'
+        '            <data android:scheme="mailto" />\n'
+        "        </intent>\n"
         "    </queries>\n"
     )
     content = content.replace("</manifest>", f"{queries_block}</manifest>")

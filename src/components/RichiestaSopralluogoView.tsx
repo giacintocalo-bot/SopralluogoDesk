@@ -6,6 +6,7 @@ import {
   Download,
   ExternalLink,
   LocateFixed,
+  Mail,
   MapPin,
   Navigation,
   RefreshCw,
@@ -42,6 +43,7 @@ import {
   createGmailDraft,
   sendGmailMessage,
 } from '../lib/gmailApi';
+import { buildMailtoHref } from '../lib/googleAuth';
 
 interface RichiestaSopralluogoViewProps {
   user: AuthUser | null;
@@ -798,6 +800,19 @@ export function RichiestaSopralluogoView({
                 {submitting === 'send' ? 'Invio...' : 'Invia richiesta'}
               </button>
             </div>
+
+            <a
+              href={buildMailtoHref({
+                to: richiesta.destinatarioEmail,
+                cc: richiesta.ccEmail,
+                subject: effectiveSubject,
+                body: emailBody,
+              })}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Apri nell&apos;app Gmail del telefono
+            </a>
           </div>
         </div>
       </div>

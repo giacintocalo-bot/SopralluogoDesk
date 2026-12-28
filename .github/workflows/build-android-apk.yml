@@ -91,6 +91,13 @@ jobs:
           mkdir -p artifacts
           cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/SopralluogoDesk-debug.apk
 
+      - name: Mostra impronta SHA-1 keystore (utile per OAuth Android)
+        if: always()
+        run: |
+          if [ -f "$HOME/.android/debug.keystore" ]; then
+            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
+          fi
+
       - name: Carica APK come artifact GitHub
         uses: actions/upload-artifact@v4
         with:
