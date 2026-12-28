@@ -7,6 +7,7 @@ import {
   FolderDown,
   FolderOpen,
   Search,
+  Share2,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -25,6 +26,8 @@ import {
   generateSchedaSopralluogoPdf,
   triggerPdfDownload,
 } from '../lib/pdfGenerator';
+import { buildReplyTemplate } from '../lib/replyTemplate';
+import { fromGeneratedPdf, shareDocumentsWithApp } from '../lib/shareUtils';
 
 interface ArchivioViewProps {
   records: SopralluogoArchiviato[];
@@ -32,6 +35,7 @@ interface ArchivioViewProps {
   ente: IntestazioneEnte;
   onOpenRecord: (record: SopralluogoArchiviato) => void;
   onSaveRecordToFolder: (record: SopralluogoArchiviato, forcePickFolder?: boolean) => Promise<void>;
+  onShareRecordFeedback?: (record: SopralluogoArchiviato, message: string, method: 'capacitor' | 'webshare' | 'fallback') => void;
   onDeleteRecord: (id: string) => void;
   onStartNew: () => void;
 }
@@ -42,6 +46,7 @@ export function ArchivioView({
   ente,
   onOpenRecord,
   onSaveRecordToFolder,
+  onShareRecordFeedback,
   onDeleteRecord,
   onStartNew,
 }: ArchivioViewProps) {
@@ -50,6 +55,7 @@ export function ArchivioView({
   const [typeFilter, setTypeFilter] = useState<'tutte' | InspectionType>('tutte');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [exportingId, setExportingId] = useState<string | null>(null);
+  const [sharingId, setSharingId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -91,6 +97,40 @@ export function ArchivioView({
   const handleDownloadFoto = (record: SopralluogoArchiviato) => {
     if (record.photos.length === 0) return;
     triggerPdfDownload(generateReportFotograficoPdf(record.scheda, record.photos, record.photoLayout, ente));
+  };
+
+  const handleShareRecord = async (record: SopralluogoArchiviato) => {
+    setSharingId(record.id);
+    try {
+      const schedaPdf = generateSchedaSopralluogoPdf(record.scheda, ente);
+      const attachments = [fromGeneratedPdf(schedaPdf)];
+      if (record.photos.length > 0) {
+        attachments.push(
+          fromGeneratedPdf(
+            generateReportFotograficoPdf(record.scheda, record.photos, record.photoLayout, ente),
+          ),
+        );
+      }
+      const subject = `Scheda di sopralluogo ${record.scheda.numeroPratica || record.scheda.numeroStrada || 'Strada Provinciale'}`;
+      const bodyText = buildReplyTemplate({
+        senderName: record.scheda.intestatario,
+        scheda: record.scheda,
+        includeScheda: true,
+        includeFotoReport: record.photos.length > 0,
+        photoCount: record.photos.length,
+      });
+      const res = await shareDocumentsWithApp({
+        subject,
+        bodyText,
+        attachments,
+        dialogTitle: 'Condividi scheda e report PDF',
+      });
+      if (res.method !== 'cancelled') {
+        onShareRecordFeedback?.(record, res.message, res.method);
+      }
+    } finally {
+      setSharingId(null);
+    }
   };
 
   return (
@@ -276,6 +316,17 @@ export function ArchivioView({
                       className="px-3.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       Apri
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleShareRecord(rec)}
+                      disabled={sharingId === rec.id}
+                      title="Condividi scheda e report fotografico PDF tramite app"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      {sharingId === rec.id ? 'Preparazione...' : 'Condividi'}
                     </button>
 
                     <button

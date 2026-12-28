@@ -10,13 +10,12 @@ import {
   MapPin,
   Navigation,
   RefreshCw,
-  Send,
+  Share2,
 } from 'lucide-react';
 import {
   INSPECTION_TYPE_LABELS,
   REQUEST_PRIORITY_LABELS,
   ROAD_SIDE_LABELS,
-  type AuthUser,
   type InspectionType,
   type IntestazioneEnte,
   type RequestPriority,
@@ -39,23 +38,18 @@ import {
   triggerPdfDownload,
 } from '../lib/pdfGenerator';
 import {
-  GmailAuthError,
-  createGmailDraft,
-  sendGmailMessage,
-} from '../lib/gmailApi';
-import { buildMailtoHref } from '../lib/googleAuth';
+  buildMailtoHref,
+  fromGeneratedPdf,
+  shareDocumentsWithApp,
+} from '../lib/shareUtils';
 
 interface RichiestaSopralluogoViewProps {
-  user: AuthUser | null;
-  accessToken: string | null;
   richiesta: RichiestaSopralluogo;
   ente: IntestazioneEnte;
   onChange: (next: RichiestaSopralluogo) => void;
   onImportFromScheda: () => void;
   onTransferToScheda: () => void;
   onSentSuccess?: (info: { to: string; subject: string }) => void;
-  onAuthExpired: () => void;
-  onGoToMail: () => void;
 }
 
 const TYPE_OPTIONS: InspectionType[] = ['accesso', 'recinzione', 'cartello'];
@@ -63,16 +57,12 @@ const SIDE_OPTIONS: RoadSide[] = ['dx', 'sx', 'entrambi'];
 const PRIORITY_OPTIONS: RequestPriority[] = ['normale', 'urgente'];
 
 export function RichiestaSopralluogoView({
-  user,
-  accessToken,
   richiesta,
   ente,
   onChange,
   onImportFromScheda,
   onTransferToScheda,
   onSentSuccess,
-  onAuthExpired,
-  onGoToMail,
 }: RichiestaSopralluogoViewProps) {
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
@@ -82,9 +72,8 @@ export function RichiestaSopralluogoView({
   const [copiedBody, setCopiedBody] = useState(false);
   const [bodyTouched, setBodyTouched] = useState(false);
   const [emailBody, setEmailBody] = useState(() => buildRichiestaEmailBody(richiesta, ente));
-  const [submitting, setSubmitting] = useState<'draft' | 'send' | null>(null);
-  const [confirmSendOpen, setConfirmSendOpen] = useState(false);
-  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [feedback, setFeedback] = useState<{ kind: 'ok' | 'info' | 'error'; text: string } | null>(null);
 
   const generatedBody = useMemo(() => buildRichiestaEmailBody(richiesta, ente), [ente, richiesta]);
   const defaultSubject = useMemo(() => buildRichiestaEmailSubject(richiesta), [richiesta]);
@@ -197,75 +186,42 @@ export function RichiestaSopralluogoView({
     triggerPdfDownload(pdf);
   };
 
-  const validateBeforeGmail = (mode: 'draft' | 'send'): boolean => {
+  const handleShareWithApp = async () => {
     setFeedback(null);
-    if (!user || !accessToken) {
-      setFeedback({
-        kind: 'error',
-        text: 'Accedi prima con il tuo account Google dalla sezione Posta Gmail per salvare o inviare.',
-      });
-      return false;
-    }
     if (!emailBody.trim()) {
-      setFeedback({ kind: 'error', text: 'Il testo della richiesta email è vuoto.' });
-      return false;
+      setFeedback({ kind: 'error', text: 'Il testo della richiesta è vuoto.' });
+      return;
     }
-    if (mode === 'send' && !richiesta.destinatarioEmail.trim()) {
-      setFeedback({ kind: 'error', text: 'Inserisci almeno un indirizzo email destinatario.' });
-      return false;
-    }
-    return true;
-  };
 
-  const executeGmailAction = async (mode: 'draft' | 'send') => {
-    if (!accessToken) return;
-    setSubmitting(mode);
-    setConfirmSendOpen(false);
+    setSharing(true);
     try {
-      const attachments = generatedPdf
-        ? [
-            {
-              name: generatedPdf.filename,
-              contentType: 'application/pdf',
-              base64: generatedPdf.base64,
-            },
-          ]
-        : [];
-
-      const payload = {
-        accessToken,
+      const attachments = generatedPdf ? [fromGeneratedPdf(generatedPdf)] : [];
+      const res = await shareDocumentsWithApp({
         to: richiesta.destinatarioEmail.trim(),
         cc: richiesta.ccEmail.trim(),
         subject: effectiveSubject,
         bodyText: emailBody,
         attachments,
-      };
+        dialogTitle: 'Invia richiesta di sopralluogo',
+      });
 
-      if (mode === 'draft') {
-        await createGmailDraft(payload);
-        setFeedback({
-          kind: 'ok',
-          text: 'Bozza della richiesta salvata nella cartella Bozze di Gmail.',
-        });
-      } else {
-        await sendGmailMessage(payload);
-        setFeedback({
-          kind: 'ok',
-          text: 'Richiesta di sopralluogo inviata tramite il tuo account Gmail.',
-        });
-        onSentSuccess?.({ to: payload.to, subject: payload.subject });
-      }
+      if (res.method === 'cancelled') return;
+
+      setFeedback({
+        kind: res.method === 'fallback' ? 'info' : 'ok',
+        text: res.message,
+      });
+      onSentSuccess?.({
+        to: richiesta.destinatarioEmail.trim(),
+        subject: effectiveSubject,
+      });
     } catch (err) {
-      if (err instanceof GmailAuthError) {
-        onAuthExpired();
-        return;
-      }
       setFeedback({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Operazione su Gmail non riuscita.',
+        text: err instanceof Error ? err.message : 'Impossibile aprire la condivisione con le app.',
       });
     } finally {
-      setSubmitting(null);
+      setSharing(false);
     }
   };
 
@@ -279,7 +235,7 @@ export function RichiestaSopralluogoView({
         <div className="space-y-1">
           <h2 className="text-xl font-semibold text-slate-900 tracking-tight">Richiesta di sopralluogo</h2>
           <p className="text-sm text-slate-600">
-            Riepiloga pratica, ubicazione e coordinate GPS navigabili con Google Maps e invia la richiesta via Gmail.
+            Riepiloga pratica, ubicazione e coordinate GPS navigabili con Google Maps e invia tramite le app del dispositivo con il PDF allegato.
           </p>
         </div>
 
@@ -660,21 +616,11 @@ export function RichiestaSopralluogoView({
             </dl>
           </div>
 
-          {/* Gmail Dispatch Panel */}
+          {/* App Dispatch Panel */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">Invio tramite Gmail</h3>
-              {!user || !accessToken ? (
-                <button
-                  type="button"
-                  onClick={onGoToMail}
-                  className="text-xs font-medium text-blue-700 hover:text-blue-900 cursor-pointer"
-                >
-                  Accedi con Google
-                </button>
-              ) : (
-                <span className="text-xs text-slate-500 truncate max-w-[180px]">{user.email}</span>
-              )}
+              <h3 className="text-sm font-semibold text-slate-900">Invio tramite app</h3>
+              <span className="text-xs text-slate-500">PDF allegato nativo</span>
             </div>
 
             <div className="space-y-3">
@@ -770,109 +716,45 @@ export function RichiestaSopralluogoView({
                 className={`px-3.5 py-2.5 text-xs rounded-lg border ${
                   feedback.kind === 'ok'
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                    : 'bg-red-50 border-red-200 text-red-700'
+                    : feedback.kind === 'info'
+                      ? 'bg-blue-50 border-blue-200 text-blue-900'
+                      : 'bg-red-50 border-red-200 text-red-700'
                 }`}
               >
                 {feedback.text}
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  if (validateBeforeGmail('draft')) executeGmailAction('draft');
-                }}
-                disabled={submitting !== null}
-                className="flex-1 px-3 py-2.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-              >
-                {submitting === 'draft' ? 'Salvataggio...' : 'Salva bozza'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (validateBeforeGmail('send')) setConfirmSendOpen(true);
-                }}
-                disabled={submitting !== null}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-              >
-                <Send className="w-3.5 h-3.5" />
-                {submitting === 'send' ? 'Invio...' : 'Invia richiesta'}
-              </button>
-            </div>
-
-            <a
-              href={buildMailtoHref({
-                to: richiesta.destinatarioEmail,
-                cc: richiesta.ccEmail,
-                subject: effectiveSubject,
-                body: emailBody,
-              })}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+            <button
+              type="button"
+              onClick={handleShareWithApp}
+              disabled={sharing}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
             >
-              <Mail className="w-3.5 h-3.5" />
-              Apri nell&apos;app Gmail del telefono
-            </a>
+              <Share2 className="w-3.5 h-3.5" />
+              {sharing ? 'Preparazione allegato...' : 'Invia richiesta con app (PDF allegato)'}
+            </button>
+
+            <div className="space-y-1.5">
+              <a
+                href={buildMailtoHref({
+                  to: richiesta.destinatarioEmail,
+                  cc: richiesta.ccEmail,
+                  subject: effectiveSubject,
+                  body: emailBody,
+                })}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                Apri solo testo (mailto)
+              </a>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                Nota: il collegamento <span className="font-mono">mailto:</span> non allega file PDF per limite di Android e dei browser. Usa il pulsante blu sopra per allegare automaticamente la scheda PDF.
+              </p>
+            </div>
           </div>
         </div>
       </div>
-
-      {/* Mandatory confirmation modal before sending emails */}
-      {confirmSendOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-richiesta-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4"
-        >
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-lg p-6 space-y-4">
-            <h3 id="confirm-richiesta-title" className="text-base font-semibold text-slate-900">
-              Conferma invio richiesta di sopralluogo
-            </h3>
-            <div className="text-xs text-slate-700 space-y-1.5 bg-slate-50 border border-slate-200 rounded-lg p-3.5">
-              <p>
-                <span className="font-semibold text-slate-900">Destinatario:</span>{' '}
-                {richiesta.destinatarioEmail.trim()}
-              </p>
-              {richiesta.ccEmail.trim() && (
-                <p>
-                  <span className="font-semibold text-slate-900">Cc:</span> {richiesta.ccEmail.trim()}
-                </p>
-              )}
-              <p>
-                <span className="font-semibold text-slate-900">Oggetto:</span> {effectiveSubject}
-              </p>
-              <p>
-                <span className="font-semibold text-slate-900">Coordinate GPS:</span>{' '}
-                <span className="font-mono">{coordsText || 'Non indicate'}</span>
-              </p>
-              <p>
-                <span className="font-semibold text-slate-900">Allegato:</span>{' '}
-                {generatedPdf ? generatedPdf.filename : 'Nessuno'}
-              </p>
-            </div>
-            <p className="text-xs text-slate-600">
-              L&apos;email verrà inviata immediatamente dal tuo account Gmail ({user?.email}).
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setConfirmSendOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
-              >
-                Annulla
-              </button>
-              <button
-                type="button"
-                onClick={() => executeGmailAction('send')}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
-              >
-                Conferma e invia
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

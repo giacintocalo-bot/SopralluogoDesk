@@ -44,7 +44,9 @@ jobs:
           npm install --no-save --legacy-peer-deps \
             @capacitor/core@6 \
             @capacitor/cli@6 \
-            @capacitor/android@6
+            @capacitor/android@6 \
+            @capacitor/filesystem@6 \
+            @capacitor/share@6
 
       - name: Genera progetto Android con Capacitor
         run: |

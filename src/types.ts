@@ -1,6 +1,4 @@
-export type AppView = 'mail' | 'richiesta' | 'scheda' | 'articoli' | 'foto' | 'risposta' | 'archivio' | 'ente';
-
-export type MailFolder = 'inbox' | 'sent' | 'drafts';
+export type AppView = 'richiesta' | 'scheda' | 'articoli' | 'foto' | 'risposta' | 'archivio' | 'ente';
 
 export type InspectionType = 'accesso' | 'recinzione' | 'cartello';
 
@@ -19,37 +17,6 @@ export type AppNotificationKind =
   | 'sopralluogo_salvato'
   | 'sopralluogo_inviato'
   | 'cartella_esportata';
-
-export interface AuthUser {
-  name: string;
-  email: string;
-  photoURL?: string | null;
-}
-
-export interface MailAttachmentMeta {
-  id: string;
-  name: string;
-  contentType: string;
-  size: number;
-}
-
-export interface MailMessage {
-  id: string;
-  threadId: string;
-  subject: string;
-  fromName: string;
-  fromEmail: string;
-  toHeader: string;
-  dateIso: string;
-  snippet: string;
-  bodyHtml: string;
-  bodyText: string;
-  isRead: boolean;
-  hasAttachments: boolean;
-  attachments: MailAttachmentMeta[];
-  messageIdHeader?: string;
-  referencesHeader?: string;
-}
 
 export interface ArticoloViolatoItem {
   id: string;
@@ -102,13 +69,6 @@ export interface FotoReportItem {
 }
 
 export interface ReplyState {
-  linkedMessageId: string | null;
-  linkedThreadId: string | null;
-  linkedMessageIdHeader: string;
-  linkedReferencesHeader: string;
-  linkedMessageSubject: string;
-  linkedSenderName: string;
-  linkedSenderEmail: string;
   to: string;
   cc: string;
   subject: string;

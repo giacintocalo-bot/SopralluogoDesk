@@ -2,7 +2,7 @@
   "id": "/",
   "name": "SopralluogoDesk",
   "short_name": "Sopralluoghi",
-  "description": "Gestione richieste e schede di sopralluogo su strade provinciali con Gmail, GPS Google Maps, report fotografico PDF e archivio locale.",
+  "description": "Gestione richieste e schede di sopralluogo su strade provinciali con invio tramite app e allegati PDF reali, GPS Google Maps, report fotografico e archivio locale.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

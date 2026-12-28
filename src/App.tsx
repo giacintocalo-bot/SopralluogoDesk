@@ -5,8 +5,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   FolderOpen,
-  LogOut,
-  Mail,
   Menu,
   Scale,
   Send,
@@ -23,10 +21,8 @@ import {
   type AppNotificationKind,
   type AppView,
   type ArticoloViolatoItem,
-  type AuthUser,
   type FotoReportItem,
   type IntestazioneEnte,
-  type MailMessage,
   type ReplyState,
   type RichiestaSopralluogo,
   type SchedaSopralluogo,
@@ -65,16 +61,7 @@ import {
   triggerPdfDownload,
 } from './lib/pdfGenerator';
 import { buildInspectionFolderName, exportInspectionToLocalFolder } from './lib/localFolder';
-import { buildReplyTemplate, buildRichiestaEmailSubject } from './lib/replyTemplate';
-import { parseCoordPairOrUrl } from './lib/geoUtils';
-import {
-  clearGoogleAccessToken,
-  initGoogleAuth,
-  isAndroidWebView,
-  signInWithGoogle,
-  signOutGoogle,
-} from './lib/googleAuth';
-import { MailInboxView } from './components/MailInboxView';
+import { buildReplyTemplate } from './lib/replyTemplate';
 import { RichiestaSopralluogoView } from './components/RichiestaSopralluogoView';
 import { SchedaFormView } from './components/SchedaFormView';
 import { ArchivioView } from './components/ArchivioView';
@@ -85,37 +72,28 @@ import { NotificationsMenu } from './components/NotificationsMenu';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { ReplyComposerView } from './components/ReplyComposerView';
 
-const NAV_ITEMS: Array<{ id: AppView; label: string; icon: typeof Mail }> = [
-  { id: 'mail', label: 'Posta Gmail', icon: Mail },
+const NAV_ITEMS: Array<{ id: AppView; label: string; icon: typeof ClipboardList }> = [
   { id: 'richiesta', label: 'Richiesta sopralluogo', icon: ClipboardList },
   { id: 'scheda', label: 'Scheda sopralluogo', icon: ClipboardCheck },
   { id: 'foto', label: 'Report fotografico', icon: Camera },
+  { id: 'risposta', label: 'Invia sopralluogo', icon: Send },
   { id: 'archivio', label: 'Archivio salvati', icon: FolderOpen },
   { id: 'articoli', label: 'Articoli violati', icon: Scale },
   { id: 'ente', label: 'Intestazione ente', icon: Building2 },
-  { id: 'risposta', label: 'Prepara risposta', icon: Send },
 ];
 
 const VIEW_TITLES: Record<AppView, string> = {
-  mail: 'Posta Gmail',
   richiesta: 'Richiesta di sopralluogo',
   scheda: 'Scheda di sopralluogo',
   foto: 'Report fotografico',
+  risposta: 'Invia sopralluogo',
   archivio: 'Archivio sopralluoghi',
   articoli: 'Articoli violati',
   ente: 'Intestazione ente',
-  risposta: 'Prepara risposta',
 };
 
 function createDefaultReply(scheda: SchedaSopralluogo): ReplyState {
   return {
-    linkedMessageId: null,
-    linkedThreadId: null,
-    linkedMessageIdHeader: '',
-    linkedReferencesHeader: '',
-    linkedMessageSubject: '',
-    linkedSenderName: '',
-    linkedSenderEmail: '',
     to: '',
     cc: '',
     subject: '',
@@ -132,16 +110,10 @@ function createDefaultReply(scheda: SchedaSopralluogo): ReplyState {
 }
 
 export default function App() {
-  const [view, setView] = useState<AppView>('mail');
+  const [view, setView] = useState<AppView>('scheda');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'info' | 'error'; text: string } | null>(null);
-
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [isSigningIn, setIsSigningIn] = useState(false);
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
 
   const [scheda, setScheda] = useState<SchedaSopralluogo>(() => createDefaultScheda());
   const [articoliViolati, setArticoliViolati] = useState<ArticoloViolatoItem[]>(() =>
@@ -231,26 +203,6 @@ export default function App() {
       showToast('info', 'Permesso non concesso. Le notifiche resteranno visibili dentro l’app.');
     }
   };
-
-  useEffect(() => {
-    const unsubscribe = initGoogleAuth(
-      (signedInUser, token) => {
-        setUser({
-          name: signedInUser.displayName || signedInUser.email || 'Utente Google',
-          email: signedInUser.email || '',
-          photoURL: signedInUser.photoURL,
-        });
-        setAccessToken(token);
-        setIsCheckingAuth(false);
-      },
-      () => {
-        setUser(null);
-        setAccessToken(null);
-        setIsCheckingAuth(false);
-      },
-    );
-    return unsubscribe;
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -343,47 +295,6 @@ export default function App() {
     if (!hydrated) return;
     saveNotifications(notifications);
   }, [hydrated, notifications]);
-
-  const handleGoogleSignIn = async () => {
-    if (isAndroidWebView()) {
-      setAuthNotice(
-        'Google blocca il login dentro la WebView dell’APK Android (disallowed_useragent). Usa i pulsanti «Apri nell’app Gmail» per inviare le email, oppure apri e installa SopralluogoDesk da Chrome sul telefono per collegare la posta in arrivo.',
-      );
-      return;
-    }
-    setIsSigningIn(true);
-    setAuthNotice(null);
-    try {
-      const result = await signInWithGoogle();
-      setUser({
-        name: result.user.displayName || result.user.email || 'Utente Google',
-        email: result.user.email || '',
-        photoURL: result.user.photoURL,
-      });
-      setAccessToken(result.accessToken);
-    } catch (err) {
-      console.error('Google Sign-In error:', err);
-      setAuthNotice(
-        'Accesso annullato o popup bloccato. Consenti i popup nel browser e riprova.',
-      );
-    } finally {
-      setIsSigningIn(false);
-    }
-  };
-
-  const handleAuthExpired = useCallback(() => {
-    clearGoogleAccessToken();
-    setAccessToken(null);
-    setAuthNotice('La sessione Gmail è scaduta. Accedi nuovamente con Google per continuare.');
-    setView('mail');
-  }, []);
-
-  const handleLogout = async () => {
-    await signOutGoogle();
-    setUser(null);
-    setAccessToken(null);
-    setAuthNotice(null);
-  };
 
   const upsertCurrentToArchive = async (extraPath?: string): Promise<SopralluogoArchiviato> => {
     const now = new Date().toISOString();
@@ -481,7 +392,7 @@ export default function App() {
       ...prev,
       photoLayout: record.photoLayout,
       bodyText: buildReplyTemplate({
-        senderName: prev.linkedSenderName || record.scheda.intestatario,
+        senderName: record.scheda.intestatario,
         scheda: record.scheda,
         includeScheda: prev.includeScheda,
         includeFotoReport: prev.includeFotoReport && record.photos.length > 0,
@@ -514,7 +425,6 @@ export default function App() {
     setReply((prev) => ({
       ...prev,
       bodyText: buildReplyTemplate({
-        senderName: prev.linkedSenderName,
         scheda: fresh,
         includeScheda: prev.includeScheda,
         includeFotoReport: false,
@@ -522,60 +432,6 @@ export default function App() {
       }),
     }));
     setView('scheda');
-  };
-
-  const handlePrepareReplyFromMail = (msg: MailMessage) => {
-    const cleanSubject = (msg.subject || '').replace(/^(Re:\s*)+/i, '').trim();
-    const nextScheda: SchedaSopralluogo = {
-      ...scheda,
-      intestatario: scheda.intestatario || msg.fromName || msg.fromEmail,
-    };
-    setScheda(nextScheda);
-
-    setReply({
-      ...reply,
-      linkedMessageId: msg.id,
-      linkedThreadId: msg.threadId,
-      linkedMessageIdHeader: msg.messageIdHeader || '',
-      linkedReferencesHeader: [msg.referencesHeader, msg.messageIdHeader].filter(Boolean).join(' ').trim(),
-      linkedMessageSubject: msg.subject || '',
-      linkedSenderName: msg.fromName,
-      linkedSenderEmail: msg.fromEmail,
-      to: msg.fromEmail,
-      subject: msg.subject
-        ? `Re: ${cleanSubject}`
-        : `Sopralluogo pratica ${nextScheda.numeroPratica || nextScheda.numeroStrada || ''}`.trim(),
-      bodyText: buildReplyTemplate({
-        senderName: msg.fromName,
-        scheda: nextScheda,
-        includeScheda: reply.includeScheda,
-        includeFotoReport: reply.includeFotoReport && photos.length > 0,
-        photoCount: photos.length,
-      }),
-    });
-
-    setView('scheda');
-  };
-
-  const handlePrepareRichiestaFromMail = (msg: MailMessage) => {
-    const cleanSubject = (msg.subject || '').replace(/^(Re:\s*|Fwd:\s*)+/i, '').trim();
-    const extractedCoords = parseCoordPairOrUrl(msg.bodyText || msg.snippet || '');
-    const nextRichiesta: RichiestaSopralluogo = {
-      ...richiesta,
-      intestatario: richiesta.intestatario || msg.fromName || msg.fromEmail,
-      latitudine: extractedCoords?.lat ?? richiesta.latitudine,
-      longitudine: extractedCoords?.lon ?? richiesta.longitudine,
-      gpsPrecisioneM: extractedCoords ? null : richiesta.gpsPrecisioneM,
-      oggettoEmail: cleanSubject ? `Richiesta sopralluogo — ${cleanSubject}` : buildRichiestaEmailSubject(richiesta),
-      noteOperative: richiesta.noteOperative || (msg.snippet ? `Rif. email: ${msg.snippet}` : ''),
-    };
-    setRichiesta(nextRichiesta);
-    setView('richiesta');
-    if (extractedCoords) {
-      showToast('ok', `Coordinate rilevate automaticamente dal messaggio: ${extractedCoords.lat}, ${extractedCoords.lon}`);
-    } else {
-      showToast('info', 'Dati email riportati nella richiesta di sopralluogo.');
-    }
   };
 
   const handleImportSchedaToRichiesta = () => {
@@ -618,7 +474,7 @@ export default function App() {
     setReply((prev) => ({
       ...prev,
       bodyText: buildReplyTemplate({
-        senderName: prev.linkedSenderName || scheda.intestatario,
+        senderName: scheda.intestatario,
         scheda,
         includeScheda: prev.includeScheda,
         includeFotoReport: prev.includeFotoReport && photos.length > 0,
@@ -675,7 +531,7 @@ export default function App() {
         <div className="h-14 px-5 flex items-center border-b border-slate-200">
           <button
             type="button"
-            onClick={() => navigate('mail')}
+            onClick={() => navigate('scheda')}
             className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
             style={{ fontFamily: 'var(--font-display)' }}
           >
@@ -708,43 +564,9 @@ export default function App() {
 
         <div className="px-4 py-4 border-t border-slate-200 space-y-2.5">
           <PWAInstallButton />
-          {user && accessToken ? (
-            <>
-              <div className="flex items-center gap-2.5 min-w-0">
-                {user.photoURL ? (
-                  <img
-                    src={user.photoURL}
-                    alt={user.name}
-                    referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-full object-cover shrink-0 bg-slate-100"
-                  />
-                ) : (
-                  <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold flex items-center justify-center shrink-0">
-                    {user.name.slice(0, 1).toUpperCase()}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
-                  <p className="text-xs text-slate-500 truncate">{user.email}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                Esci da Google
-              </button>
-            </>
-          ) : (
-            <div className="space-y-1.5">
-              <p className="text-xs font-medium text-slate-700">Account Google</p>
-              <p className="text-xs text-slate-500 leading-snug">
-                Non collegato. Schede, archivio locale e PDF restano sempre disponibili.
-              </p>
-            </div>
-          )}
+          <p className="text-xs text-slate-500 leading-snug">
+            Archivio e bozze salvati localmente sul dispositivo. Condivisione diretta con PDF allegati tramite le app installate.
+          </p>
         </div>
       </aside>
 
@@ -793,20 +615,9 @@ export default function App() {
             </nav>
             <div className="px-4 py-4 border-t border-slate-200 space-y-2">
               <PWAInstallButton />
-              {user && accessToken && (
-                <>
-                  <p className="text-xs font-semibold text-slate-900 truncate">{user.name}</p>
-                  <p className="text-xs text-slate-500 truncate">{user.email}</p>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg cursor-pointer"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    Esci
-                  </button>
-                </>
-              )}
+              <p className="text-xs text-slate-500 leading-snug">
+                Archivio e bozze salvati localmente sul dispositivo.
+              </p>
             </div>
           </aside>
         </div>
@@ -854,32 +665,15 @@ export default function App() {
                 onClick={() => navigate('risposta')}
                 className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Prepara risposta
+                Invia sopralluogo
               </button>
             )}
           </div>
         </header>
 
         <main className="flex-1 min-h-0">
-          {view === 'mail' && (
-            <MailInboxView
-              user={user}
-              accessToken={accessToken}
-              isCheckingAuth={isCheckingAuth}
-              isSigningIn={isSigningIn}
-              authNotice={authNotice}
-              onGoogleSignIn={handleGoogleSignIn}
-              onAuthExpired={handleAuthExpired}
-              onPrepareReplyFromMail={handlePrepareReplyFromMail}
-              onPrepareRichiestaFromMail={handlePrepareRichiestaFromMail}
-              onStartSchedaWithoutMail={() => navigate('scheda')}
-            />
-          )}
-
           {view === 'richiesta' && (
             <RichiestaSopralluogoView
-              user={user}
-              accessToken={accessToken}
               richiesta={richiesta}
               ente={ente}
               onChange={setRichiesta}
@@ -888,18 +682,18 @@ export default function App() {
               onSentSuccess={({ to }) =>
                 pushNotification({
                   kind: 'richiesta_inviata',
-                  title: 'Richiesta sopralluogo inviata',
+                  title: 'Richiesta sopralluogo condivisa',
                   message: `${
                     richiesta.numeroPratica.trim()
                       ? `Pratica ${richiesta.numeroPratica.trim()}`
                       : INSPECTION_TYPE_SHORT[richiesta.tipoIntervento]
-                  }${richiesta.numeroStrada.trim() ? ` (${richiesta.numeroStrada.trim()})` : ''} inviata a ${to}.`,
+                  }${richiesta.numeroStrada.trim() ? ` (${richiesta.numeroStrada.trim()})` : ''}${
+                    to ? ` per ${to}` : ''
+                  }.`,
                   targetView: 'richiesta',
                   toastKind: 'ok',
                 })
               }
-              onAuthExpired={handleAuthExpired}
-              onGoToMail={() => navigate('mail')}
             />
           )}
 
@@ -929,6 +723,23 @@ export default function App() {
               ente={ente}
               onOpenRecord={handleOpenRecord}
               onSaveRecordToFolder={handleSaveRecordToFolder}
+              onShareRecordFeedback={(record, message, method) => {
+                if (method === 'fallback') {
+                  showToast('info', message);
+                  return;
+                }
+                pushNotification({
+                  kind: 'sopralluogo_inviato',
+                  title: 'Sopralluogo condiviso',
+                  message: `${
+                    record.scheda.numeroPratica.trim()
+                      ? `Pratica ${record.scheda.numeroPratica.trim()}`
+                      : INSPECTION_TYPE_SHORT[record.scheda.tipoIntervento]
+                  } · ${message}`,
+                  targetView: 'archivio',
+                  toastKind: 'ok',
+                });
+              }}
               onDeleteRecord={handleDeleteRecord}
               onStartNew={handleStartNewInspection}
             />
@@ -968,41 +779,25 @@ export default function App() {
 
           {view === 'risposta' && (
             <ReplyComposerView
-              user={user}
-              accessToken={accessToken}
               scheda={scheda}
               photos={photos}
               reply={reply}
               ente={ente}
               onReplyChange={setReply}
               onRegenerateBody={handleRegenerateBody}
-              onUnlinkMessage={() =>
-                setReply((prev) => ({
-                  ...prev,
-                  linkedMessageId: null,
-                  linkedThreadId: null,
-                  linkedMessageIdHeader: '',
-                  linkedReferencesHeader: '',
-                  linkedMessageSubject: '',
-                  linkedSenderName: '',
-                  linkedSenderEmail: '',
-                }))
-              }
               onSentSuccess={({ to }) =>
                 pushNotification({
                   kind: 'sopralluogo_inviato',
-                  title: 'Esito sopralluogo inviato',
+                  title: 'Esito sopralluogo condiviso',
                   message: `${
                     scheda.numeroPratica.trim()
                       ? `Pratica ${scheda.numeroPratica.trim()}`
                       : INSPECTION_TYPE_SHORT[scheda.tipoIntervento]
-                  } · Parere ${OPINION_LABELS[scheda.parere].toUpperCase()} inviato a ${to}.`,
+                  } · Parere ${OPINION_LABELS[scheda.parere].toUpperCase()}${to ? ` per ${to}` : ''}.`,
                   targetView: 'archivio',
                   toastKind: 'ok',
                 })
               }
-              onAuthExpired={handleAuthExpired}
-              onGoToMail={() => navigate('mail')}
             />
           )}
         </main>

@@ -22,11 +22,13 @@ Questa repository è già predisposta per compilare automaticamente l'APK Androi
 5. Apri la run completata e scarica **`SopralluogoDesk-APK`** dalla sezione **Artifacts**.
 6. Estrai lo ZIP sul telefono Android e installa `SopralluogoDesk-debug.apk` (consentendo l'installazione da origini sconosciute se richiesto).
 
-## Nota importante su Google Sign-In / Gmail dentro un APK
+## Condivisione diretta con allegati PDF reali
 
-Tutte le funzionalità locali (Richiesta sopralluogo, Scheda di sopralluogo, GPS, Google Maps, Report fotografico PDF, Intestazione ente, Archivio salvati, Articoli violati, Centro notifiche, esportazione cartelle/ZIP) funzionano direttamente nell'APK.
+L'integrazione diretta con l'account Gmail è stata rimossa (evitando i blocchi di accesso Google dentro le WebView Android). Al suo posto, la pipeline installa automaticamente i plugin nativi **`@capacitor/filesystem`** e **`@capacitor/share`**.
 
-Per il **login Google / invio Gmail** direttamente dentro l'APK Android:
-- Google limita spesso i popup web (`signInWithPopup`) dentro le WebView Android standard (`disallowed_useragent`).
-- Per usare il login Google **senza modifiche native**, puoi installare SopralluogoDesk anche come **PWA da Chrome su Android** (Apri l'URL pubblicato in Chrome → menu ⋮ → **Aggiungi a schermata Home** / **Installa app**).
-- Se desideri il login Google nativo dentro l'APK standalone, occorrerà aggiungere la firma SHA-1 dell'APK nel progetto Firebase/Google Cloud e un plugin nativo di autenticazione Google (es. `@codetrix-studio/capacitor-google-auth` o Credential Manager).
+Quando premi **«Invia richiesta con app (PDF allegato)»**, **«Invia con app (PDF allegati)»** o **«Condividi»** dall'archivio:
+- **Nell'APK Android**: i PDF generati (`Richiesta_Sopralluogo_*.pdf`, `Scheda_Sopralluogo_*.pdf`, `Report_Fotografico_*.pdf` ed eventuali file aggiuntivi) vengono scritti nella cache sicura dell'app e passati come **veri allegati** a Gmail, Outlook, WhatsApp o qualsiasi altra app scelta sul telefono.
+- **Nel browser mobile**: usa la condivisione nativa del dispositivo (`navigator.share`) con file PDF allegati.
+- **Su computer desktop**: scarica automaticamente i PDF, copia il testo negli appunti e apre il client email predefinito (`mailto:`), perché lo standard `mailto:` non supporta gli allegati automatici.
+
+Tutte le altre funzionalità (GPS, link navigazione Google Maps, intestazione ed emblema ente, articoli violati, archivio locale, esportazione cartelle/ZIP, centro notifiche) funzionano interamente in locale senza richiedere alcun login.
