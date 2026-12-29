@@ -89,11 +89,11 @@ export async function saveReplyDraft(reply: ReplyState): Promise<void> {
 }
 
 export async function loadArticoliDraft(): Promise<ArticoloViolatoItem[] | null> {
-  return idbGet<ArticoloViolatoItem[]>(STORE_DRAFTS, 'articoli_violati_v1');
+  return idbGet<ArticoloViolatoItem[]>(STORE_DRAFTS, 'articoli_violati_v2');
 }
 
 export async function saveArticoliDraft(articoli: ArticoloViolatoItem[]): Promise<void> {
-  await idbSet(STORE_DRAFTS, 'articoli_violati_v1', articoli);
+  await idbSet(STORE_DRAFTS, 'articoli_violati_v2', articoli);
 }
 
 export async function loadIntestazioneEnte(): Promise<IntestazioneEnte | null> {

@@ -155,7 +155,7 @@ export function ArticoliViolatiView({
               type="text"
               value={newCodice}
               onChange={(e) => setNewCodice(e.target.value)}
-              placeholder="Es. Art. 51 c. 4 D.P.R. 495/1992"
+              placeholder="Es. Art. 51 Comma 2 Lettera a)"
               className={`${inputClass} font-mono`}
             />
           </div>
@@ -220,7 +220,7 @@ export function ArticoliViolatiView({
               }`}
             >
               {cat === 'pubblicita_extraurbana'
-                ? 'Pubblicità extraurbana'
+                ? 'Pubblicità'
                 : cat === 'accesso'
                   ? 'Accessi'
                   : cat === 'recinzione'

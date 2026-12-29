@@ -73,21 +73,21 @@ import { PWAInstallButton } from './components/PWAInstallButton';
 import { ReplyComposerView } from './components/ReplyComposerView';
 
 const NAV_ITEMS: Array<{ id: AppView; label: string; icon: typeof ClipboardList }> = [
+  { id: 'archivio', label: 'Archivio salvati', icon: FolderOpen },
   { id: 'richiesta', label: 'Richiesta sopralluogo', icon: ClipboardList },
   { id: 'scheda', label: 'Scheda sopralluogo', icon: ClipboardCheck },
   { id: 'foto', label: 'Report fotografico', icon: Camera },
-  { id: 'risposta', label: 'Invia sopralluogo', icon: Send },
-  { id: 'archivio', label: 'Archivio salvati', icon: FolderOpen },
+  { id: 'risposta', label: 'Trasmetti sopralluogo', icon: Send },
   { id: 'articoli', label: 'Articoli violati', icon: Scale },
   { id: 'ente', label: 'Intestazione ente', icon: Building2 },
 ];
 
 const VIEW_TITLES: Record<AppView, string> = {
+  archivio: 'Archivio sopralluoghi',
   richiesta: 'Richiesta di sopralluogo',
   scheda: 'Scheda di sopralluogo',
   foto: 'Report fotografico',
-  risposta: 'Invia sopralluogo',
-  archivio: 'Archivio sopralluoghi',
+  risposta: 'Trasmetti sopralluogo',
   articoli: 'Articoli violati',
   ente: 'Intestazione ente',
 };
@@ -111,7 +111,7 @@ function createDefaultReply(scheda: SchedaSopralluogo): ReplyState {
 }
 
 export default function App() {
-  const [view, setView] = useState<AppView>('scheda');
+  const [view, setView] = useState<AppView>('archivio');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<{ kind: 'ok' | 'info' | 'error'; text: string } | null>(null);
@@ -532,7 +532,7 @@ export default function App() {
         <div className="h-14 px-5 flex items-center border-b border-slate-200">
           <button
             type="button"
-            onClick={() => navigate('scheda')}
+            onClick={() => navigate('archivio')}
             className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
             style={{ fontFamily: 'var(--font-display)' }}
           >
@@ -666,7 +666,7 @@ export default function App() {
                 onClick={() => navigate('risposta')}
                 className="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Invia sopralluogo
+                Trasmetti sopralluogo
               </button>
             )}
           </div>

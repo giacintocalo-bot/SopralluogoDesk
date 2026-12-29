@@ -124,8 +124,8 @@ export function ArchivioView({
         subject,
         bodyText,
         attachments,
-        preferGmail: true,
-        dialogTitle: 'Invia fascicolo sopralluogo PDF',
+        preferGmail: false,
+        dialogTitle: 'Trasmetti sopralluogo PDF',
       });
       if (res.method !== 'cancelled') {
         onShareRecordFeedback?.(record, res.message, res.method);
@@ -324,11 +324,11 @@ export function ArchivioView({
                       type="button"
                       onClick={() => handleShareRecord(rec)}
                       disabled={sharingId === rec.id}
-                      title="Apri Gmail con fascicolo PDF unico (Scheda + Foto) già allegato"
+                      title="Trasmetti fascicolo PDF unico (Scheda + Foto) tramite le app del dispositivo"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                     >
                       <Share2 className="w-3.5 h-3.5" />
-                      {sharingId === rec.id ? 'Preparazione...' : 'Invia PDF'}
+                      {sharingId === rec.id ? 'Preparazione...' : 'Trasmetti'}
                     </button>
 
                     <button

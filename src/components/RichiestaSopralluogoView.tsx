@@ -620,7 +620,7 @@ export function RichiestaSopralluogoView({
           {/* App Dispatch Panel */}
           <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">Invio tramite Gmail / Email</h3>
+              <h3 className="text-sm font-semibold text-slate-900">Trasmissione tramite app</h3>
               <span className="text-xs text-slate-500">Allegato nativo</span>
             </div>
 
@@ -729,21 +729,21 @@ export function RichiestaSopralluogoView({
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
-                onClick={() => handleShareWithApp(true)}
+                onClick={() => handleShareWithApp(false)}
                 disabled={sharing}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
               >
-                <Mail className="w-3.5 h-3.5" />
-                {sharing ? 'Preparazione...' : 'Invia con Gmail (PDF allegato)'}
+                <Share2 className="w-3.5 h-3.5" />
+                {sharing ? 'Preparazione...' : 'Trasmetti Richiesta'}
               </button>
               <button
                 type="button"
-                onClick={() => handleShareWithApp(false)}
+                onClick={() => handleShareWithApp(true)}
                 disabled={sharing}
                 className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
               >
-                <Share2 className="w-3.5 h-3.5" />
-                Altra app
+                <Mail className="w-3.5 h-3.5" />
+                Gmail diretto
               </button>
             </div>
 

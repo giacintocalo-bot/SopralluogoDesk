@@ -195,123 +195,166 @@ export const REQUEST_PRIORITY_LABELS: Record<RequestPriority, string> = {
 
 export function createDefaultArticoliViolati(): ArticoloViolatoItem[] {
   return [
-    // Accessi
+    // Accessi (da file Articoli_violati_Accessi)
     {
-      id: 'art-cds-22',
-      codice: 'Art. 22 D.Lgs. 285/1992',
-      descrizione: 'Accessi e diramazioni sulle strade pubbliche',
+      id: 'art-acc-26-c4-b',
+      codice: 'Art. 26 Comma 4 Lett. B)',
+      descrizione: 'Realizzazione a meno di mt. 3 dalle pertinenze stradali.',
       categoria: 'accesso',
     },
     {
-      id: 'art-reg-45',
-      codice: 'Art. 45 D.P.R. 495/1992',
-      descrizione: 'Accessi sulle strade extraurbane: distanze e requisiti geometrici',
+      id: 'art-acc-45-c3',
+      codice: 'Art. 45 Comma 3',
+      descrizione: 'Distanza inferiore di mt. 100 da altri accessi esistenti.',
       categoria: 'accesso',
     },
     {
-      id: 'art-reg-46',
-      codice: 'Art. 46 D.P.R. 495/1992',
-      descrizione: 'Accessi nelle strade urbane e aree di visibilità',
+      id: 'art-acc-45-c6',
+      codice: 'Art. 45 Comma 6',
+      descrizione:
+        'Scarsa visibilità della zona di svincolo in quanto il tratto di strada presenta un andamento curvilineo.',
       categoria: 'accesso',
     },
-    // Recinzioni
+    // Pubblicità (da file Articoli_Violati_Pubblicita)
     {
-      id: 'art-cds-16',
-      codice: 'Art. 16 D.Lgs. 285/1992',
-      descrizione: 'Fasce di rispetto in rettilineo ed aree di visibilità fuori dai centri abitati',
-      categoria: 'recinzione',
-    },
-    {
-      id: 'art-cds-17',
-      codice: 'Art. 17 D.Lgs. 285/1992',
-      descrizione: 'Fasce di rispetto nelle curve fuori dai centri abitati',
-      categoria: 'recinzione',
-    },
-    {
-      id: 'art-reg-26',
-      codice: 'Art. 26 D.P.R. 495/1992',
-      descrizione: 'Distanze dal confine stradale per muri di cinta, recinzioni e siepi',
-      categoria: 'recinzione',
-    },
-    {
-      id: 'art-cds-29',
-      codice: 'Art. 29 D.Lgs. 285/1992',
-      descrizione: 'Piantagioni e siepi lungo le strade',
-      categoria: 'recinzione',
-    },
-    // Pubblicità su strade extraurbane
-    {
-      id: 'art-cds-23',
-      codice: 'Art. 23 D.Lgs. 285/1992',
-      descrizione: 'Pubblicità sulle strade e sui veicoli: divieti generali e sicurezza',
+      id: 'art-pub-51-c2-a',
+      codice: 'Art. 51 Comma 2 Lettera a)',
+      descrizione: '3 m dal limite della carreggiata.',
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-cds-23-c4',
-      codice: 'Art. 23 c. 4 D.Lgs. 285/1992',
-      descrizione: 'Obbligo di autorizzazione dell’ente proprietario sulle strade extraurbane',
+      id: 'art-pub-51-c2-b',
+      codice: 'Art. 51 Comma 2 Lettera b)',
+      descrizione: '100 m dagli altri cartelli e mezzi pubblicitari.',
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-reg-47',
-      codice: 'Art. 47 D.P.R. 495/1992',
-      descrizione: 'Definizione dei mezzi pubblicitari (insegne, cartelli, preinsegne)',
+      id: 'art-pub-51-c2-c',
+      codice: 'Art. 51 Comma 2 Lettera c)',
+      descrizione: '250 m prima dei segnali stradali di pericolo e di prescrizione.',
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-reg-48',
-      codice: 'Art. 48 D.P.R. 495/1992',
-      descrizione: 'Dimensioni dei cartelli pubblicitari fuori dai centri abitati',
+      id: 'art-pub-51-c2-d',
+      codice: 'Art. 51 Comma 2 Lettera d)',
+      descrizione: '150 m dopo i segnali stradali di pericolo e di prescrizione.',
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-reg-49',
-      codice: 'Art. 49 D.P.R. 495/1992',
-      descrizione: 'Caratteristiche strutturali, cromatiche e di sicurezza dei cartelli',
+      id: 'art-pub-51-c2-e',
+      codice: 'Art. 51 Comma 2 Lettera e)',
+      descrizione: '150 m prima dei segnali di indicazione.',
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-reg-50',
-      codice: 'Art. 50 D.P.R. 495/1992',
-      descrizione: 'Caratteristiche dei cartelli e mezzi pubblicitari luminosi o a messaggio variabile',
+      id: 'art-pub-51-c2-f',
+      codice: 'Art. 51 Comma 2 Lettera f)',
+      descrizione: '100 m dopo i segnali di indicazione.',
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-reg-51-c2',
-      codice: 'Art. 51 c. 2 D.P.R. 495/1992',
-      descrizione: 'Distanze minime di ubicazione dei cartelli su strade extraurbane',
+      id: 'art-pub-51-c2-g',
+      codice: 'Art. 51 Comma 2 Lettera g)',
+      descrizione:
+        "100 m dal punto di tangenza delle curve come definite all'articolo 3, comma 1, punto 20), del codice.",
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-reg-51-c3',
-      codice: 'Art. 51 c. 3 D.P.R. 495/1992',
-      descrizione: 'Divieti di posizionamento in curve, intersezioni, dossi e zone di visibilità',
+      id: 'art-pub-51-c2-h',
+      codice: 'Art. 51 Comma 2 Lettera h)',
+      descrizione: '250 m prima delle intersezioni.',
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-reg-52',
-      codice: 'Art. 52 D.P.R. 495/1992',
-      descrizione: 'Ubicazione dei mezzi pubblicitari lungo le strade e fasce di pertinenza',
+      id: 'art-pub-51-c2-i',
+      codice: 'Art. 51 Comma 2 Lettera i)',
+      descrizione: '100 m dopo le intersezioni.',
       categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-reg-53',
-      codice: 'Art. 53 D.P.R. 495/1992',
-      descrizione: 'Autorizzazioni, durata e obblighi del titolare per impianti pubblicitari',
+      id: 'art-pub-51-c2-l',
+      codice: 'Art. 51 Comma 2 Lettera l)',
+      descrizione: '200 m dagli imbocchi delle gallerie.',
       categoria: 'pubblicita_extraurbana',
     },
-    // Generale
     {
-      id: 'art-cds-20',
-      codice: 'Art. 20 D.Lgs. 285/1992',
-      descrizione: 'Occupazione della sede stradale',
-      categoria: 'generale',
+      id: 'art-pub-51-c3-a',
+      codice: 'Art. 51 Comma 3 Lettera a)',
+      descrizione:
+        'Sulle corsie esterne alle carreggiate, sulle cunette e sulle pertinenze di esercizio delle strade che risultano comprese tra carreggiate contigue.',
+      categoria: 'pubblicita_extraurbana',
     },
     {
-      id: 'art-cds-21',
-      codice: 'Art. 21 D.Lgs. 285/1992',
-      descrizione: 'Opere, depositi e cantieri stradali',
-      categoria: 'generale',
+      id: 'art-pub-51-c3-b',
+      codice: 'Art. 51 Comma 3 Lettera b)',
+      descrizione: 'In corrispondenza delle intersezioni.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c3-c',
+      codice: 'Art. 51 Comma 3 Lettera c)',
+      descrizione:
+        "Lungo le curve come definite all'articolo 3, comma 1, punto 20), del codice e su tutta l'area compresa tra la curva stessa e la corda tracciata tra i due punti di tangenza.",
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c3-d',
+      codice: 'Art. 51 Comma 3 Lettera d)',
+      descrizione:
+        'Sulle scarpate stradali sovrastanti la carreggiata in terreni di qualsiasi natura e pendenza superiore a 45°.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c3-e',
+      codice: 'Art. 51 Comma 3 Lettera e)',
+      descrizione: 'In corrispondenza dei raccordi verticali concavi e convessi segnalati.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c3-f',
+      codice: 'Art. 51 Comma 3 Lettera f)',
+      descrizione: 'Sui ponti e sottoponti non ferroviari.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c3-g',
+      codice: 'Art. 51 Comma 3 Lettera g)',
+      descrizione: 'Sui cavalcavia stradali e loro rampe.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c3-h',
+      codice: 'Art. 51 Comma 3 Lettera h)',
+      descrizione:
+        'Sui parapetti stradali, sulle barriere di sicurezza e sugli altri dispositivi laterali di protezione e di segnalamento.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c4-a',
+      codice: 'Art. 51 Comma 4 Lettera a)',
+      descrizione:
+        '50 m, lungo le strade urbane di scorrimento e le strade urbane di quartiere, prima dei segnali stradali di pericolo e di prescrizione, degli impianti semaforici e delle intersezioni.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c4-b',
+      codice: 'Art. 51 Comma 4 Lettera b)',
+      descrizione:
+        '30 m, lungo le strade locali, prima dei segnali stradali di pericolo e di prescrizione, degli impianti semaforici e delle intersezioni.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c4-c',
+      codice: 'Art. 51 Comma 4 Lettera c)',
+      descrizione:
+        '25 m dagli altri cartelli e mezzi pubblicitari, dai segnali di indicazione e dopo i segnali stradali di pericolo e di prescrizione, gli impianti semaforici e le intersezioni.',
+      categoria: 'pubblicita_extraurbana',
+    },
+    {
+      id: 'art-pub-51-c4-d',
+      codice: 'Art. 51 Comma 4 Lettera d)',
+      descrizione: '100 m dagli imbocchi delle gallerie.',
+      categoria: 'pubblicita_extraurbana',
     },
   ];
 }

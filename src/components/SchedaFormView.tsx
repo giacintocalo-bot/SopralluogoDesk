@@ -155,14 +155,17 @@ export function SchedaFormView({
 
   const suggestedArticles = useMemo(() => {
     if (showAllArticles) return articoliViolati;
-    const preferredCat: ArticleCategory =
-      scheda.tipoIntervento === 'cartello' ? 'pubblicita_extraurbana' : scheda.tipoIntervento;
-    return articoliViolati.filter(
-      (a) =>
-        a.categoria === preferredCat ||
-        a.categoria === 'pubblicita_extraurbana' ||
-        a.categoria === 'generale',
-    );
+    if (scheda.tipoIntervento === 'cartello') {
+      return articoliViolati.filter(
+        (a) => a.categoria === 'pubblicita_extraurbana' || a.categoria === 'generale',
+      );
+    }
+    if (scheda.tipoIntervento === 'recinzione') {
+      return articoliViolati.filter(
+        (a) => a.categoria === 'recinzione' || a.categoria === 'accesso' || a.categoria === 'generale',
+      );
+    }
+    return articoliViolati.filter((a) => a.categoria === 'accesso' || a.categoria === 'generale');
   }, [articoliViolati, scheda.tipoIntervento, showAllArticles]);
 
   const appendArticleSuggestion = (art: ArticoloViolatoItem) => {
@@ -208,54 +211,13 @@ export function SchedaFormView({
 
   return (
     <div className="max-w-5xl mx-auto px-6 py-7 space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="border-b border-slate-200 pb-5">
         <div className="space-y-1">
           <h2 className="text-xl font-semibold text-slate-900 tracking-tight">Scheda di sopralluogo</h2>
           <p className="text-sm text-slate-600">
             Accessi su strade provinciali, recinzioni e cartelli pubblicitari — uso interno ufficio
             {isEditingSavedRecord ? ' · Modifica sopralluogo salvato' : ''}
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onSaveToArchive}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Save className="w-3.5 h-3.5" />
-            {isEditingSavedRecord ? 'Aggiorna archivio' : 'Salva in archivio'}
-          </button>
-          <button
-            type="button"
-            onClick={onSaveToLocalFolder}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <FolderDown className="w-3.5 h-3.5" />
-            Salva cartella
-          </button>
-          <button
-            type="button"
-            onClick={onDownloadPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            PDF
-          </button>
-          <button
-            type="button"
-            onClick={onGoToPhotos}
-            className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Report foto
-          </button>
-          <button
-            type="button"
-            onClick={onGoToReply}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Allega alla risposta
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
 
@@ -700,6 +662,53 @@ export function SchedaFormView({
             value={scheda.firmaTecnicoDataUrl}
             onChange={(url) => update('firmaTecnicoDataUrl', url)}
           />
+        </div>
+      </section>
+
+      {/* Bottom Action Bar */}
+      <section className="pt-6 border-t border-slate-200">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onSaveToArchive}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              {isEditingSavedRecord ? 'Aggiorna archivio' : 'Salva in archivio'}
+            </button>
+            <button
+              type="button"
+              onClick={onSaveToLocalFolder}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FolderDown className="w-3.5 h-3.5" />
+              Salva cartella
+            </button>
+            <button
+              type="button"
+              onClick={onDownloadPdf}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              PDF
+            </button>
+            <button
+              type="button"
+              onClick={onGoToPhotos}
+              className="px-3.5 py-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Report foto
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onGoToReply}
+            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Trasmetti Sopralluogo
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
       </section>
     </div>

@@ -11,11 +11,17 @@ EMAIL_PLUGIN_JAVA = f"""package {APP_PACKAGE};
 
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.util.Base64;
 
 import androidx.core.content.FileProvider;
@@ -31,6 +37,7 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -185,6 +192,104 @@ public class EmailLauncherPlugin extends Plugin {{
             call.resolve(result);
         }} catch (Exception e) {{
             call.reject("Errore apertura app email: " + e.getMessage(), e);
+        }}
+    }}
+
+    @PluginMethod
+    public void saveFilesToDocuments(PluginCall call) {{
+        Context context = getContext();
+        if (context == null) {{
+            call.reject("Contesto Android non disponibile.");
+            return;
+        }}
+
+        try {{
+            String rawFolder = call.getString("folderName", "Sopralluogo");
+            String safeFolder = sanitizeFilename(rawFolder);
+            JSArray files = call.getArray("files");
+            if (files == null || files.length() == 0) {{
+                call.reject("Nessun file da salvare.");
+                return;
+            }}
+
+            String baseSubPath = "SopralluogoDesk/" + safeFolder;
+            int savedCount = 0;
+
+            for (int i = 0; i < files.length(); i++) {{
+                JSONObject item = files.getJSONObject(i);
+                String safeName = sanitizeFilename(item.optString("filename", "file_" + (i + 1)));
+                String mimeType = item.optString("mimeType", "application/octet-stream");
+                String base64Data = item.optString("base64", "");
+                if (base64Data.isEmpty()) continue;
+
+                int commaIdx = base64Data.indexOf(',');
+                if (base64Data.startsWith("data:") && commaIdx >= 0) {{
+                    base64Data = base64Data.substring(commaIdx + 1);
+                }}
+                byte[] bytes = Base64.decode(base64Data.trim(), Base64.DEFAULT);
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {{
+                    ContentResolver resolver = context.getContentResolver();
+                    String relativePath = Environment.DIRECTORY_DOCUMENTS + "/" + baseSubPath + "/";
+                    Uri collection = MediaStore.Files.getContentUri("external");
+
+                    // Sovrascrive eventuale file precedente con stesso nome nella stessa cartella
+                    try (Cursor cursor = resolver.query(
+                            collection,
+                            new String[]{{ MediaStore.MediaColumns._ID }},
+                            MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + MediaStore.MediaColumns.RELATIVE_PATH + "=?",
+                            new String[]{{ safeName, relativePath }},
+                            null
+                    )) {{
+                        if (cursor != null) {{
+                            while (cursor.moveToNext()) {{
+                                long id = cursor.getLong(0);
+                                Uri existingUri = Uri.withAppendedPath(collection, String.valueOf(id));
+                                resolver.delete(existingUri, null, null);
+                            }}
+                        }}
+                    }} catch (Exception ignored) {{}}
+
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath);
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+                    Uri itemUri = resolver.insert(collection, values);
+                    if (itemUri != null) {{
+                        try (OutputStream os = resolver.openOutputStream(itemUri)) {{
+                            if (os != null) {{
+                                os.write(bytes);
+                                os.flush();
+                            }}
+                        }}
+                        ContentValues doneValues = new ContentValues();
+                        doneValues.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                        resolver.update(itemUri, doneValues, null, null);
+                        savedCount++;
+                    }}
+                }} else {{
+                    File docsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS);
+                    File targetDir = new File(docsDir, baseSubPath);
+                    if (!targetDir.exists()) {{
+                        targetDir.mkdirs();
+                    }}
+                    File outFile = new File(targetDir, safeName);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {{
+                        fos.write(bytes);
+                        fos.flush();
+                    }}
+                    savedCount++;
+                }}
+            }}
+
+            JSObject result = new JSObject();
+            result.put("savedCount", savedCount);
+            result.put("folderPath", "Documenti/" + baseSubPath);
+            call.resolve(result);
+        }} catch (Exception e) {{
+            call.reject("Errore salvataggio nella cartella Documenti: " + e.getMessage(), e);
         }}
     }}
 

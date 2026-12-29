@@ -14,6 +14,7 @@ import {
   type InspectionOutcome,
 } from '../types';
 import { compressImageFile, formatBytes } from '../lib/imageUtils';
+import { CameraCaptureModal } from './CameraCaptureModal';
 
 interface PhotoReportViewProps {
   photos: FotoReportItem[];
@@ -42,11 +43,29 @@ export function PhotoReportView({
   onGoToReply,
 }: PhotoReportViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const [processing, setProcessing] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const handleFiles = async (fileList: FileList | null) => {
+  const isMobileOrNative = () => {
+    if (typeof window === 'undefined') return false;
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    if (cap?.isNativePlatform?.()) return true;
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  };
+
+  const handleOpenCamera = () => {
+    setUploadError(null);
+    if (isMobileOrNative()) {
+      cameraInputRef.current?.click();
+      return;
+    }
+    setCameraOpen(true);
+  };
+
+  const handleFiles = async (fileList: FileList | File[] | null) => {
     if (!fileList || fileList.length === 0) return;
     setProcessing(true);
     setUploadError(null);
@@ -90,6 +109,9 @@ export function PhotoReportView({
     setProcessing(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+    if (cameraInputRef.current) {
+      cameraInputRef.current.value = '';
     }
   };
 
@@ -160,7 +182,7 @@ export function PhotoReportView({
             onClick={onGoToReply}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Allega alla risposta
+            Trasmetti Sopralluogo
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -190,21 +212,41 @@ export function PhotoReportView({
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
         />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => handleFiles(e.target.files)}
+        />
         <Upload className="w-6 h-6 text-slate-400 mx-auto" />
         <p className="mt-2.5 text-sm font-medium text-slate-800">
-          {processing ? 'Ottimizzazione foto in corso...' : 'Trascina qui le fotografie o selezionale dal dispositivo'}
+          {processing ? 'Ottimizzazione foto in corso...' : 'Scatta direttamente con la fotocamera o carica dalla galleria'}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          JPG, PNG o WebP · Compressione automatica per invio rapido tramite Gmail
+          JPG, PNG o WebP · Compressione automatica per invio rapido tramite email e app
         </p>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          disabled={processing}
-          className="mt-4 px-4 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer disabled:opacity-50"
-        >
-          Seleziona immagini
-        </button>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleOpenCamera}
+            disabled={processing}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer disabled:opacity-50"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            Scatta foto
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={processing}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Seleziona immagini
+          </button>
+        </div>
       </div>
 
       {uploadError && (
@@ -222,7 +264,7 @@ export function PhotoReportView({
           </span>
           {totalCompressed > 15 * 1024 * 1024 && (
             <span className="text-amber-700 font-medium">
-              Attenzione: avvicinandosi a 18 MB il PDF potrebbe superare il limite allegato di Gmail.
+              Attenzione: avvicinandosi a 18 MB il PDF potrebbe superare il limite allegato delle app email.
             </span>
           )}
         </div>
@@ -331,6 +373,15 @@ export function PhotoReportView({
             </div>
           ))}
         </div>
+      )}
+
+      {cameraOpen && (
+        <CameraCaptureModal
+          onCapture={(file) => {
+            handleFiles([file]);
+          }}
+          onClose={() => setCameraOpen(false)}
+        />
       )}
     </div>
   );

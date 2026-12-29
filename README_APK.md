@@ -26,11 +26,12 @@ Questa repository è già predisposta per compilare automaticamente l'APK Androi
 
 Durante la build su GitHub Actions viene aggiunto automaticamente un plugin nativo Android dedicato (**`EmailLauncherPlugin`** via `scripts/setup-android-email-plugin.py`), senza bisogno di login Google OAuth né di plugin di terze parti:
 
-- Premendo **«Invia con Gmail (PDF allegato)»** o **«Invia con Gmail (allegati pronti)»** nell'APK Android, si apre direttamente l'app **Gmail** (o il client email scelto con **«Altra app»**) con:
+- Premendo **«Trasmetti Sopralluogo»** o **«Trasmetti Richiesta»** nell'APK Android, si apre la scelta dell'app (Gmail, Email, Outlook, WhatsApp, ecc. — oppure direttamente Gmail con **«Gmail diretto»**) con:
   - **Destinatario (`A:`)** e **`Cc:`** già compilati
   - **Oggetto** e **testo** già compilati
   - **Allegati PDF reali** condivisi tramite `FileProvider` (`ACTION_SEND` / `ACTION_SEND_MULTIPLE` con permessi `FLAG_GRANT_READ_URI_PERMISSION` e `ClipData`)
 - È attiva di default l'opzione **«PDF unico (Scheda + Report fotografico)»**, che unisce scheda tecnica e foto in un solo file `Fascicolo_Sopralluogo_*.pdf` così l'allegato non si perde mai.
+- Premendo **«Salva cartella»** nell'APK Android, i PDF e il backup JSON vengono salvati direttamente nella cartella fisica visibile **`Documenti/SopralluogoDesk/<Sopralluogo_...>/`** tramite `MediaStore` (senza richiedere permessi extra su Android 10+).
 - Su browser mobile usa la condivisione nativa con file (`navigator.share`); su computer desktop scarica i PDF, copia il testo negli appunti e apre il client email.
 
 Tutte le altre funzionalità (GPS, link navigazione Google Maps, intestazione ed emblema ente, articoli violati, archivio locale, esportazione cartelle/ZIP, centro notifiche) funzionano interamente in locale senza richiedere alcun login.

@@ -26,6 +26,37 @@ export interface LocalExportResult {
   note?: string;
 }
 
+interface NativeDocumentsPlugin {
+  saveFilesToDocuments?: (options: {
+    folderName: string;
+    files: Array<{
+      filename: string;
+      mimeType: string;
+      base64: string;
+    }>;
+  }) => Promise<{ savedCount: number; folderPath: string }>;
+}
+
+interface CapacitorWithDocs {
+  isNativePlatform?: () => boolean;
+  Plugins?: {
+    EmailLauncher?: NativeDocumentsPlugin;
+  };
+}
+
+function utf8ToBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function stripDataUrlPrefix(base64: string): string {
+  return base64.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+}
+
 function sanitizeSegment(raw: string): string {
   return raw
     .trim()
@@ -167,6 +198,56 @@ export async function exportInspectionToLocalFolder(params: {
 }): Promise<LocalExportResult> {
   const folderName = buildInspectionFolderName(params.scheda);
 
+  // 1. Inside Android APK: save real PDFs + JSON directly into Documenti/SopralluogoDesk/<folderName>/
+  const cap =
+    typeof window !== 'undefined'
+      ? (window as unknown as { Capacitor?: CapacitorWithDocs }).Capacitor
+      : undefined;
+
+  if (cap?.isNativePlatform?.() && cap.Plugins?.EmailLauncher?.saveFilesToDocuments) {
+    try {
+      const { schedaPdf, fotoPdf, jsonBackup } = buildFilesBundle(
+        params.scheda,
+        params.photos,
+        params.photoLayout,
+        params.ente,
+      );
+      const files: Array<{ filename: string; mimeType: string; base64: string }> = [
+        {
+          filename: schedaPdf.filename,
+          mimeType: 'application/pdf',
+          base64: stripDataUrlPrefix(schedaPdf.base64),
+        },
+      ];
+      if (fotoPdf) {
+        files.push({
+          filename: fotoPdf.filename,
+          mimeType: 'application/pdf',
+          base64: stripDataUrlPrefix(fotoPdf.base64),
+        });
+      }
+      files.push({
+        filename: 'dati_sopralluogo.json',
+        mimeType: 'application/json',
+        base64: utf8ToBase64(jsonBackup),
+      });
+
+      const res = await cap.Plugins.EmailLauncher.saveFilesToDocuments({
+        folderName,
+        files,
+      });
+
+      return {
+        method: 'folder',
+        folderLabel: res.folderPath || `Documenti/SopralluogoDesk/${folderName}`,
+        filesCount: res.savedCount ?? files.length,
+      };
+    } catch {
+      // Fall through to zip fallback if native save unexpectedly fails
+    }
+  }
+
+  // 2. Mobile browser or browsers without directory picker: download structured .zip
   if (!supportsDirectoryPicker()) {
     const zipResult = await exportInspectionAsZip(params);
     return {

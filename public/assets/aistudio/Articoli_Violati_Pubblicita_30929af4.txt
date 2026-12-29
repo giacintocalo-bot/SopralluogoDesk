@@ -1,0 +1,23 @@
+Art_e_Comma_Lettera
+"Art. 51 Comma 2 Lettera a): 3 m dal limite della carreggiata;"
+"Art. 51 Comma 2 Lettera b): 100 m dagli altri cartelli e mezzi pubblicitari;"
+"Art. 51 Comma 2 Lettera c): 250 m prima dei segnali stradali di pericolo e di prescrizione;"
+"Art. 51 Comma 2 Lettera d): 150 m dopo i segnali stradali di pericolo e di prescrizione;"
+"Art. 51 Comma 2 Lettera e): 150 m prima dei segnali di indicazione;"
+"Art. 51 Comma 2 Lettera f): 100 m dopo i segnali di indicazione;"
+"Art. 51 Comma 2 Lettera g): 100 m dal punto di tangenza delle curve come definite all'articolo 3, comma 1, punto 20), del codice;"
+"Art. 51 Comma 2 Lettera h): 250 m prima delle intersezioni;"
+"Art. 51 Comma 2 Lettera i): 100 m dopo le intersezioni;"
+Art. 51 Comma 2 Lettera l): 200 m dagli imbocchi delle gallerie.
+"Art. 51 Comma 3 Lettera a): sulle corsie esterne alle carreggiate, sulle cunette e sulle pertinenze di esercizio delle strade che risultano comprese tra carreggiate contigue;"
+"Art. 51 Comma 3 Lettera b):in corrispondenza delle intersezioni;"
+"Art. 51 Comma 3 Lettera c): lungo le curve come definite all'articolo 3, comma 1, punto 20), del codice e su tutta l'area compresa tra la curva stessa e la corda tracciata tra i due punti di tangenza;"
+"Art. 51 Comma 3 Lettera d): sulle scarpate stradali sovrastanti la carreggiata in terreni di qualsiasi natura e pendenza superiore a 45°;"
+"Art. 51 Comma 3 Lettera e): in corrispondenza dei raccordi verticali concavi e convessi segnalati;"
+"Art. 51 Comma 3 Lettera f): sui ponti e sottoponti non ferroviari;"
+"Art. 51 Comma 3 Lettera g): sui cavalcavia stradali e loro rampe;"
+Art. 51 Comma 3 Lettera h): sui parapetti stradali, sulle barriere di sicurezza e sugli altri dispositivi laterali di protezione e di segnalamento.
+"Art. 51 Comma 4 Lettera a): 50 m, lungo le strade urbane di scorrimento e le strade urbane di quartiere, prima dei segnali stradali di pericolo e di prescrizione, degli impianti semaforici e delle intersezioni;"
+"Art. 51 Comma 4 Lettera b): 30 m, lungo le strade locali, prima dei segnali stradali di pericolo e di prescrizione, degli impianti semaforici e delle intersezioni;"
+"Art. 51 Comma 4 Lettera c): 25 m dagli altri cartelli e mezzi pubblicitari, dai segnali di indicazione e dopo i segnali stradali di pericolo e di prescrizione, gli impianti semaforici e le intersezioni;"
+Art. 51 Comma 4 Lettera d): 100 m dagli imbocchi delle gallerie

@@ -203,9 +203,9 @@ export function ReplyComposerView({
     <div className="max-w-5xl mx-auto px-6 py-7 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold text-slate-900 tracking-tight">Invia scheda e report fotografico</h2>
+          <h2 className="text-xl font-semibold text-slate-900 tracking-tight">Trasmetti Sopralluogo</h2>
           <p className="text-sm text-slate-600">
-            Rivedi il testo, scegli quali PDF allegare e condividi direttamente tramite Gmail, Email o WhatsApp con i file allegati.
+            Rivedi il testo, scegli quali PDF allegare e trasmetti il sopralluogo tramite le app del dispositivo con gli allegati già pronti.
           </p>
         </div>
 
@@ -292,21 +292,21 @@ export function ReplyComposerView({
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => handleShareWithApp(true)}
+              onClick={() => handleShareWithApp(false)}
               disabled={sharing}
               className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
             >
-              <Mail className="w-3.5 h-3.5" />
-              {sharing ? 'Preparazione allegati...' : 'Invia con Gmail (allegati pronti)'}
+              <Share2 className="w-3.5 h-3.5" />
+              {sharing ? 'Preparazione allegati...' : 'Trasmetti Sopralluogo'}
             </button>
             <button
               type="button"
-              onClick={() => handleShareWithApp(false)}
+              onClick={() => handleShareWithApp(true)}
               disabled={sharing}
               className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
             >
-              <Share2 className="w-3.5 h-3.5" />
-              Altra app
+              <Mail className="w-3.5 h-3.5" />
+              Gmail diretto
             </button>
             <a
               href={buildMailtoHref({
@@ -321,7 +321,7 @@ export function ReplyComposerView({
             </a>
           </div>
           <p className="text-[11px] text-slate-500 leading-snug">
-            Nell&apos;APK Android il pulsante blu apre direttamente <span className="font-medium text-slate-700">Gmail</span> con destinatario, Cc, oggetto, testo e allegati PDF già inseriti (senza login nell&apos;app).
+            Premendo <span className="font-medium text-slate-700">Trasmetti Sopralluogo</span> si apre la scelta dell&apos;app (Email, Gmail, Outlook, WhatsApp) con destinatario, oggetto, testo e allegati PDF già inseriti.
           </p>
         </div>
 
