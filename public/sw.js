@@ -1,11 +1,11 @@
-const CACHE_NAME = 'sopralluogodesk-shell-v1';
+const CACHE_NAME = 'sopralluogodesk-shell-v2';
 const SHELL_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './pwa-192x192.png',
+  './pwa-512x512.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -44,6 +44,6 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match('/index.html'))),
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html'))),
   );
 });

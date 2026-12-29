@@ -12,7 +12,7 @@ if (
   window.top === window.self
 ) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
       // Ignora errori di registrazione in contesti non supportati
     });
   });
